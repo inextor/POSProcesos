@@ -10,6 +10,7 @@ All model interfaces are defined in `src/app/modules/shared/RestModels/` (155+ f
 
 ```typescript
 export interface User {
+    agent_user_id: number | null;
     id: number;
     name: string;
     username: string | null;

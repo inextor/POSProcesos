@@ -192,7 +192,7 @@ export class GeneratePdfFromXmlComponent extends BaseComponent implements OnInit
 	}
 
 	private async getFacturaAgent(): Promise<User | null> {
-		const agent_id = this.order_info?.client?.created_by_user_id
+		const agent_id = this.order_info?.client?.agent_user_id
 			|| this.order_info?.order?.cashier_user_id;
 
 		if (!agent_id) {

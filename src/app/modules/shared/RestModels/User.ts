@@ -1,4 +1,5 @@
 export interface User{
+    agent_user_id:number | null;
     code: string | null;
 	created:Date;
 	created_by_user_id:number | null;

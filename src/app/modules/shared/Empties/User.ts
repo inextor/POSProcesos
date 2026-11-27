@@ -2,6 +2,7 @@ import { User } from '../RestModels';
 
 export function user(): User {
 	return {
+		agent_user_id: null,
 		code: null,
 		created: new Date(),
 		created_by_user_id: null,

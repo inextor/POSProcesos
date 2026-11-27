@@ -493,6 +493,7 @@ export class GetEmpty
 	static user():User
 	{
 		return {
+			agent_user_id: null,
 			created: new Date(),
 			created_by_user_id: null,
 			credit_days: 0,
