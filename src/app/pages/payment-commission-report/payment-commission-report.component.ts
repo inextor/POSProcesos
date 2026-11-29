@@ -89,10 +89,19 @@ export class PaymentCommissionReportComponent extends BaseComponent implements O
 		return Utils.getLocalMysqlStringFromDate(d).replace(' ', 'T').substring(0, 16);
 	}
 
+	// payment.created es TIMESTAMP y el backend compara en UTC: convertir el rango local a UTC
+	getUtcRange(): { date_start: string, date_end: string } {
+		const start = new Date(this.start_date + ':00');
+		const end = new Date(this.end_date + ':59');
+		return {
+			date_start: Utils.getUTCMysqlStringFromDate(start),
+			date_end: Utils.getUTCMysqlStringFromDate(end)
+		};
+	}
+
 	generateReport() {
 		this.is_loading = true;
-		const date_start = this.start_date.replace('T', ' ') + ':00';
-		const date_end = this.end_date.replace('T', ' ') + ':59';
+		const { date_start, date_end } = this.getUtcRange();
 
 		this.rest.httpPost('reports/getCommissionSummaryByAgentByPayment.php', { 
 			date_start, 
@@ -121,8 +130,7 @@ export class PaymentCommissionReportComponent extends BaseComponent implements O
 
 	loadSales(agent: CommissionSummary) {
 		agent.loading_sales = true;
-		const date_start = this.start_date.replace('T', ' ') + ':00';
-		const date_end = this.end_date.replace('T', ' ') + ':59';
+		const { date_start, date_end } = this.getUtcRange();
 
 		this.sink = this.rest.httpPost('reports/getCommissionSalesByAgentByPayment.php', { 
 			agent_ids: [agent.agent_id], 
@@ -152,8 +160,7 @@ export class PaymentCommissionReportComponent extends BaseComponent implements O
 
 	loadItems(sale: CommissionSale) {
 		sale.loading_items = true;
-		const date_start = this.start_date.replace('T', ' ') + ':00';
-		const date_end = this.end_date.replace('T', ' ') + ':59';
+		const { date_start, date_end } = this.getUtcRange();
 
 		this.sink = this.rest.httpPost('reports/getCommissionItemsByOrderByPayment.php', { 
 			order_id: sale.order_id, 
