@@ -1,0 +1,391 @@
+<app-loading [is_loading]="is_loading"></app-loading>
+
+@if (is_collector) {
+<div class="container-fluid collector-view">
+	<h1 class="my-3">Mi cobranza</h1>
+
+	@if (summary) {
+		<div class="row g-2 mb-3">
+			<div class="col-4">
+				<div class="kpi-box h-100">
+					<div class="kpi-label">Por cobrar</div>
+					<div class="kpi-value collector-kpi">$ {{ summary.total_amount | number:'1.0-0' }}</div>
+				</div>
+			</div>
+			<div class="col-4">
+				<div class="kpi-box kpi-critical h-100">
+					<div class="kpi-label">Vencido</div>
+					<div class="kpi-value collector-kpi">$ {{ overdue_amount | number:'1.0-0' }}</div>
+				</div>
+			</div>
+			<div class="col-4">
+				<div class="kpi-box kpi-efficiency h-100">
+					<div class="kpi-label">Efectividad {{ efficiency_label }}</div>
+					<div class="kpi-value collector-kpi">
+						@if (efficiency && efficiency.pct !== null) {
+							{{ efficiency.pct | number:'1.0-0' }}%
+						} @else {
+							N/A
+						}
+					</div>
+				</div>
+			</div>
+		</div>
+	}
+
+	<div class="card p-3 mb-3">
+		<form (ngSubmit)="searchReport()">
+			<select class="form-control form-select mb-2" name="batch" [(ngModel)]="batch" (ngModelChange)="searchReport()">
+				<option value="">Todos los lotes</option>
+				@for (batch_option of batch_option_array; track batch_option.batch) {
+					<option [value]="batch_option.batch">{{ batch_option.label_display }}</option>
+				}
+			</select>
+			<div class="btn-group w-100 mb-2" role="group">
+				<button type="button" class="btn" [class.btn-primary]="aging_status === 'ALL'" [class.btn-outline-primary]="aging_status !== 'ALL'" (click)="setAgingStatus('ALL')">Todos</button>
+				<button type="button" class="btn" [class.btn-primary]="aging_status === 'VENCIDO_TODO'" [class.btn-outline-primary]="aging_status !== 'VENCIDO_TODO'" (click)="setAgingStatus('VENCIDO_TODO')">Vencidos</button>
+				<button type="button" class="btn" [class.btn-primary]="aging_status === 'AL_CORRIENTE'" [class.btn-outline-primary]="aging_status !== 'AL_CORRIENTE'" (click)="setAgingStatus('AL_CORRIENTE')">Al corriente</button>
+			</div>
+			<div class="input-group">
+				<input type="search" class="form-control" name="client_search" placeholder="Buscar cliente..." [(ngModel)]="client_search">
+				<button type="submit" class="btn btn-primary" [disabled]="is_loading">Buscar</button>
+			</div>
+		</form>
+	</div>
+
+	@for (group of client_group_array; track group.key) {
+		<div class="card mb-2">
+			<button type="button" class="card-header collector-group-header w-100 text-start" (click)="toggleGroup(group)">
+				<div class="d-flex justify-content-between align-items-start">
+					<div class="fw-bold">{{ group.client_name }}</div>
+					<div class="fw-bold text-nowrap ms-2">$ {{ group.balance | number:'1.2-2' }}</div>
+				</div>
+				<div class="d-flex justify-content-between align-items-center small mt-1">
+					<span class="text-muted">{{ group.orders_count_display }}{{ group.days_late_display }}</span>
+					<span [class]="group.status_badge_class">{{ group.status_display }}</span>
+				</div>
+			</button>
+			@if (group.is_expanded) {
+				<ul class="list-group list-group-flush">
+					@for (row of group.row_array; track row.order_id) {
+						<li class="list-group-item">
+							<div class="d-flex justify-content-between align-items-center">
+								<div>
+									<a [attr.href]="row.order_url" target="_blank" rel="noopener" class="fw-bold">#{{ row.order_id }}</a>
+									<span [class]="row.status_badge_class" class="ms-1">{{ row.days_late_display }}</span>
+									<div class="small text-muted">Vence {{ row.due_date }}</div>
+									@if (row.batches) {
+										<div class="small text-muted">Lote {{ row.batches }}</div>
+									}
+								</div>
+								<div class="text-end">
+									<div class="fw-bold">$ {{ row.balance | number:'1.2-2' }}</div>
+									@if (rest.user_permission.add_payments) {
+										<button type="button" class="btn btn-sm btn-success mt-1" (click)="showPayment(row)" [disabled]="is_loading" title="Abonar">
+											<svg xmlns="http://www.w3.org/2000/svg" width="1.13em" height="1em" preserveAspectRatio="xMidYMid meet" viewBox="0 0 576 512"><path fill="currentColor" d="M251.1 207.1c0-11 9-20 20-20h16c11.9 0 20.9 9 20.9 20v68h4c11 0 20 9 20 20c0 11.9-9 20-20 20h-48.9c-11 0-20-8.1-20-20c0-11 9-20 20-20h4v-47.5c-8.2-1.9-16-9.9-16-20.5zM48.66 79.13C128.4 100.9 208.2 80.59 288 60.25c87-22.17 174-44.35 261-11.87c16.9 6.31 27 23.24 27 41.28V399.5c0 23.9-25.6 39.7-48.7 33.4c-79.7-21.8-159.5-1.5-239.3 18.8c-87.9 22.2-174.9 44.4-261.03 11.9C10.06 457.3 0 440.4 0 422.3V112.5c0-23.91 25.61-39.67 48.66-33.37zM127.1 416c0-35.3-27.75-64-64-64v64h64zm-64-192.9c36.25 0 64-27.8 64-64h-64v64zM512 352v-64.9c-35.3 0-64 29.6-64 64.9h64zm0-256.9h-64c0 36.2 28.7 64 64 64v-64zm-224.9 48c-53 0-96 51-96 112c0 62.8 43 112.9 96 112.9c53.9 0 96.9-50.1 96.9-112.9c0-61-43-112-96.9-112z"/></svg>
+											Abonar
+										</button>
+									}
+								</div>
+							</div>
+						</li>
+					}
+				</ul>
+			}
+		</div>
+	} @empty {
+		@if (!is_loading) {
+			<div class="card p-3 text-center text-muted">No tienes ventas pendientes por cobrar con estos filtros.</div>
+		}
+	}
+</div>
+} @else {
+<div class="container-fluid">
+	<div class="row align-items-center">
+		<div class="col">
+			<h1 class="my-3 d-flex align-items-center gap-2">
+				Cuentas por Cobrar
+				<button type="button" class="btn btn-secondary rounded-circle help-button" (click)="show_help = !show_help" [attr.aria-expanded]="show_help" title="Ver cómo se calcula el reporte">?</button>
+			</h1>
+		</div>
+		<div class="col-auto d-flex gap-2">
+			<button type="button" class="btn btn-secondary" (click)="clearFilters()" [disabled]="is_loading">Limpiar filtros</button>
+			<button type="button" class="btn btn-secondary" (click)="downloadExcel()" [disabled]="is_loading || !row_array.length">Exportar Excel</button>
+		</div>
+	</div>
+
+	@if (show_help) {
+		<div class="alert alert-light border small mb-3">
+			<p class="mb-1">
+				<strong>Vencimiento:</strong>
+				fecha de venta + días de crédito del cliente; en ventas a plazos, la cuota pendiente más antigua.
+			</p>
+			<p class="mb-1">
+				<strong>Días vencidos:</strong>
+				se cuentan desde la fecha de vencimiento, no desde la fecha de venta.
+			</p>
+			<p class="mb-1">
+				<strong>Agente:</strong>
+				el asignado al cliente (responsable de cobrar), no quien hizo la venta.
+			</p>
+			<p class="mb-0">
+				<strong>Efectividad:</strong>
+				lo cobrado a tiempo (abonos hasta la fecha de vencimiento) de las ventas a crédito ya vencidas. Con lote cuenta todas las ventas del lote; por mes, las que vencieron en el mes más lo vencido de meses anteriores que seguía pendiente. No cuenta lo pagado el mismo día de la venta, ni las ventas que todavía no vencen (se muestran como "Por vencer").
+			</p>
+		</div>
+	}
+
+	@if (summary) {
+		<div class="row row-cols-2 row-cols-lg-5 g-3 mb-3">
+			<div class="col">
+				<button type="button" class="kpi-box w-100 h-100" [class.kpi-active]="aging_status === 'ALL'" (click)="setAgingStatus('ALL')">
+					<div class="kpi-label">Total por cobrar</div>
+					<div class="kpi-value">$ {{ summary.total_amount | number:'1.2-2' }}</div>
+					<div class="kpi-count">{{ summary.total_count }} ventas</div>
+				</button>
+			</div>
+			<div class="col">
+				<button type="button" class="kpi-box kpi-current w-100 h-100" [class.kpi-active]="aging_status === 'AL_CORRIENTE'" (click)="setAgingStatus('AL_CORRIENTE')">
+					<div class="kpi-label">Al corriente</div>
+					<div class="kpi-value">$ {{ summary.AL_CORRIENTE.amount | number:'1.2-2' }}</div>
+					<div class="kpi-count">{{ summary.AL_CORRIENTE.count }} ventas</div>
+				</button>
+			</div>
+			<div class="col">
+				<button type="button" class="kpi-box kpi-overdue w-100 h-100" [class.kpi-active]="aging_status === 'VENCIDO'" (click)="setAgingStatus('VENCIDO')">
+					<div class="kpi-label">Vencido (1 a {{ summary.cutoff_days }} días)</div>
+					<div class="kpi-value">$ {{ summary.VENCIDO.amount | number:'1.2-2' }}</div>
+					<div class="kpi-count">{{ summary.VENCIDO.count }} ventas</div>
+				</button>
+			</div>
+			<div class="col">
+				<button type="button" class="kpi-box kpi-critical w-100 h-100" [class.kpi-active]="aging_status === 'CRITICO'" (click)="setAgingStatus('CRITICO')">
+					<div class="kpi-label">Crítico (más de {{ summary.cutoff_days }} días)</div>
+					<div class="kpi-value">$ {{ summary.CRITICO.amount | number:'1.2-2' }}</div>
+					<div class="kpi-count">{{ summary.CRITICO.count }} ventas</div>
+				</button>
+			</div>
+			<div class="col">
+				<div class="kpi-box kpi-efficiency h-100">
+					<div class="d-flex justify-content-between align-items-start gap-2">
+						<div class="kpi-label">Efectividad de cobranza {{ efficiency_label }}</div>
+						@if (efficiency && efficiency.pct !== null) {
+							<button type="button" class="btn btn-secondary rounded-circle help-button help-button-sm flex-shrink-0" (click)="show_efficiency_detail = !show_efficiency_detail" [attr.aria-expanded]="show_efficiency_detail" title="Ver detalle">?</button>
+						}
+					</div>
+					@if (efficiency && efficiency.pct !== null) {
+						<div class="kpi-value">{{ efficiency.pct | number:'1.1-1' }}%</div>
+						@if (show_efficiency_detail) {
+							<div class="kpi-count">A tiempo $ {{ efficiency.collected_on_time | number:'1.2-2' }} de $ {{ efficiency.owed | number:'1.2-2' }}</div>
+							<div class="kpi-count">
+								Cobrado total {{ efficiency.collected_pct | number:'1.1-1' }}%
+								@if (efficiency.avg_days_late !== null) {
+									· atraso prom. {{ efficiency.avg_days_late | number:'1.0-1' }} días
+								}
+							</div>
+							@if (efficiency.carry_over_owed > 0) {
+								<div class="kpi-count">Incluye $ {{ efficiency.carry_over_owed | number:'1.2-2' }} vencido de meses anteriores</div>
+							}
+						}
+						@if (efficiency.not_due_balance > 0) {
+							<div class="kpi-count">Por vencer $ {{ efficiency.not_due_balance | number:'1.2-2' }}</div>
+						}
+					} @else {
+						<div class="kpi-value">N/A</div>
+						<div class="kpi-count">Sin ventas a crédito vencidas</div>
+						@if (efficiency && efficiency.not_due_balance > 0) {
+							<div class="kpi-count">Por vencer $ {{ efficiency.not_due_balance | number:'1.2-2' }}</div>
+						}
+					}
+				</div>
+			</div>
+		</div>
+	}
+
+	<div class="card p-3 mb-3">
+		<div class="card-body">
+			<form (ngSubmit)="searchReport()">
+				<div class="row g-3">
+					<div class="col-12 col-md-6 col-lg-3">
+						<label class="form-label">Cliente</label>
+						@if (client_user_id) {
+							<div class="input-group">
+								<input type="text" class="form-control" [value]="client_display" readonly>
+								<button type="button" class="btn btn-primary" (click)="clearClient()">Quitar</button>
+							</div>
+						} @else {
+							<app-search-clients (user_selected)="onClientSelected($event)" [reset_on_search]="false" [null_user_string]="'Todos los clientes'"></app-search-clients>
+						}
+					</div>
+					<div class="col-12 col-md-6 col-lg-3">
+						<label class="form-label">Agente de cobranza</label>
+						<select class="form-control form-select" name="agent_user_id" [(ngModel)]="agent_user_id">
+							<option value="ALL">Todos los agentes</option>
+							@for (agent of agent_array; track agent.id) {
+								<option [value]="agent.id">{{ agent.name }}</option>
+							}
+						</select>
+					</div>
+					<div class="col-12 col-md-6 col-lg-3">
+						<label class="form-label">Sucursal</label>
+						<select class="form-control form-select" name="store_id" [(ngModel)]="store_id" (ngModelChange)="onStoreChange()">
+							<option value="ALL">Todas las sucursales</option>
+							@for (store of store_array; track store.id) {
+								<option [value]="store.id">{{ store.name }}</option>
+							}
+						</select>
+					</div>
+					<div class="col-12 col-md-6 col-lg-3">
+						<label class="form-label">Lote</label>
+						<select class="form-control form-select" name="batch" [(ngModel)]="batch">
+							<option value="">Todos los lotes</option>
+							@for (batch_option of batch_option_array; track batch_option.batch) {
+								<option [value]="batch_option.batch">{{ batch_option.label_display }}</option>
+							}
+						</select>
+					</div>
+					<div class="col-12 col-md-6 col-lg-3">
+						<label class="form-label">Rango de vencido</label>
+						<select class="form-control form-select" name="cutoff_days" [(ngModel)]="cutoff_days" (ngModelChange)="searchReport()">
+							@for (cutoff of cutoff_days_options; track cutoff) {
+								<option [ngValue]="cutoff">0 a {{ cutoff }}</option>
+							}
+						</select>
+					</div>
+					<div class="col-12 col-md-6 col-lg-3">
+						<label class="form-label">Estatus</label>
+						<select class="form-control form-select" name="aging_status" [(ngModel)]="aging_status">
+							<option value="ALL">Todos</option>
+							<option value="AL_CORRIENTE">Al corriente</option>
+							<option value="VENCIDO">Vencido</option>
+							<option value="CRITICO">Crítico</option>
+						</select>
+					</div>
+					<div class="col-12 col-md-6 col-lg-3">
+						<label class="form-label">Mes de efectividad</label>
+						<input type="month" class="form-control" name="efficiency_month" [(ngModel)]="efficiency_month" (ngModelChange)="searchReport()" [disabled]="!!batch">
+					</div>
+					<div class="col-12 col-md-6 col-lg-3 d-flex align-items-end">
+						<button type="submit" class="btn btn-primary w-100" [disabled]="is_loading">Buscar</button>
+					</div>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	@if (client) {
+		<div class="card mb-3">
+			<div class="card-body">
+				<div class="row g-3">
+					<div class="col-6 col-md-2">
+						<div class="meta-label">Cliente</div>
+						<div class="fw-bold">{{ client.name }}</div>
+					</div>
+					<div class="col-6 col-md-2">
+						<div class="meta-label">Agente</div>
+						<div class="fw-bold">{{ client.agent_name || 'Sin asignar' }}</div>
+					</div>
+					<div class="col-6 col-md-2">
+						<div class="meta-label">Días de crédito</div>
+						<div class="fw-bold">{{ client.credit_days }}</div>
+					</div>
+					<div class="col-6 col-md-2">
+						<div class="meta-label">Límite de crédito</div>
+						<div class="fw-bold">$ {{ client.credit_limit | number:'1.2-2' }}</div>
+					</div>
+					<div class="col-6 col-md-2">
+						<div class="meta-label">Deuda total</div>
+						<div class="fw-bold">$ {{ client.debt | number:'1.2-2' }}</div>
+					</div>
+					<div class="col-6 col-md-2">
+						<div class="meta-label">Crédito disponible</div>
+						<div class="fw-bold" [class.text-danger]="client.available_credit < 0">$ {{ client.available_credit | number:'1.2-2' }}</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	}
+
+	<div class="card mb-3">
+		<div class="card-header fw-bold">Detalle de cuentas por cobrar</div>
+		<div class="card-body p-0">
+			<div class="table-responsive">
+				<table class="table table-sm table-hover table-nowrap mb-0">
+					<thead class="thead-light">
+						<tr>
+							<th>Folio</th>
+							<th>Cliente</th>
+							<th>Agente</th>
+							<th>Sucursal</th>
+							<th>Fecha venta</th>
+							<th class="text-center">Días crédito</th>
+							<th>Vencimiento</th>
+							<th class="text-center">Días atraso</th>
+							<th class="text-end">Total</th>
+							<th class="text-end">Pagado</th>
+							<th class="text-end">Saldo</th>
+							<th class="text-center">Estatus</th>
+							<th>Lotes</th>
+							@if (rest.user_permission.add_payments) {
+								<th></th>
+							}
+						</tr>
+					</thead>
+					<tbody>
+						@for (row of row_array; track row.order_id) {
+							<tr class="align-middle">
+								<td>
+									<a [attr.href]="row.order_url" target="_blank" rel="noopener">{{ row.order_id }}</a>
+								</td>
+								<td>
+									@if (row.client_url) {
+										<a [attr.href]="row.client_url" target="_blank" rel="noopener">{{ row.client_name_display }}</a>
+									} @else {
+										{{ row.client_name_display }}
+									}
+								</td>
+								<td>{{ row.agent_name_display }}</td>
+								<td>{{ row.store_name }}</td>
+								<td>{{ row.closed_date_display }}</td>
+								<td class="text-center">{{ row.credit_days_display }}</td>
+								<td>{{ row.due_date }}</td>
+								<td class="text-center">
+									@if (row.days_late > 0) {
+										<span [class]="row.status_badge_class">{{ row.days_late }}</span>
+									} @else {
+										<span class="text-muted">0</span>
+									}
+								</td>
+								<td class="text-end">$ {{ row.total | number:'1.2-2' }}</td>
+								<td class="text-end">$ {{ row.amount_paid | number:'1.2-2' }}</td>
+								<td class="text-end fw-bold">$ {{ row.balance | number:'1.2-2' }}</td>
+								<td class="text-center">
+									<span [class]="row.status_badge_class">{{ row.status_display }}</span>
+								</td>
+								<td class="batches-cell">{{ row.batches }}</td>
+								@if (rest.user_permission.add_payments) {
+									<td class="text-end">
+										<button type="button" class="btn btn-sm btn-outline-primary" (click)="showPayment(row)" [disabled]="is_loading">Abonar</button>
+									</td>
+								}
+							</tr>
+						} @empty {
+							<tr>
+								<td colspan="14" class="text-center p-3">No hay ventas pendientes por cobrar con estos filtros.</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</div>
+
+	<app-pagination [path]="path" [pages]="pages" [total_pages]="total_pages" [current_page]="current_page"></app-pagination>
+</div>
+}
+
+@if (show_payment) {
+	<app-modal [show]="show_payment" [biggest_posible]="true" [closable]="false">
+		<app-add-client-payment [currency_rate_list]="currency_rate_array" [order_info_list]="payment_order_info_array" (onPayment)="onPayment($event)"></app-add-client-payment>
+	</app-modal>
+}
