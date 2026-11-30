@@ -150,6 +150,7 @@ export const routes: Routes = [
 			{path: 'add-printer', loadComponent: () => import('./pages/save-printer/save-printer.component').then(m => m.SavePrinterComponent), canActivate: [authGuard]},
 			{path: 'edit-printer/:id', loadComponent: () => import('./pages/save-printer/save-printer.component').then(m => m.SavePrinterComponent), canActivate: [authGuard]},
 			{path: 'print-commandas', loadComponent: () => import('./pages/print-commandas/print-commandas.component').then(m => m.PrintCommandasComponent), canActivate: [authGuard]},
+			{path: 'accounts-receivable-report', loadComponent: () => import('./pages/accounts-receivable-report/accounts-receivable-report.component').then(m => m.AccountsReceivableReportComponent), canActivate: [authGuard]},
 			{path: 'report-credit-payments', loadComponent: () => import('./pages/report-credit-payments/report-credit-payments.component').then(m => m.ReportCreditPaymentsComponent), canActivate: [authGuard]},
 			{path: 'report-store-payments', loadComponent: () => import('./pages/report-store-payments/report-store-payments.component').then(m => m.ReportStorePaymentsComponent), canActivate: [authGuard]},
 			{path: 'list-transformation', loadComponent: () => import('./pages/list-transformation/list-transformation.component').then(m => m.ListTransformationComponent), canActivate: [authGuard]},
