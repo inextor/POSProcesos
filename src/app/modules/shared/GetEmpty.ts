@@ -50,6 +50,8 @@ import { store_bank_account } from './Empties/Store_Bank_Account';
 import { transfer } from './Empties/Transfer';
 import { offer } from './Empties/Offer';
 import { billing_data } from './Empties/Billing_Data';
+import { commanda } from './Empties/Commanda';
+import { commanda_type } from './Empties/Commanda_Type';
 
 /**
  * GetEmpty class provides static methods for creating empty/default instances of models.
@@ -109,4 +111,6 @@ export class GetEmpty {
 	static transfer = transfer;
 	static offer = offer;
 	static billing_data = billing_data;
+	static commanda = commanda;
+	static commanda_type = commanda_type;
 }

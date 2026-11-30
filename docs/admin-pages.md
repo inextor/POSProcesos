@@ -116,6 +116,12 @@ Admin-related pages in the application manage system configuration, production, 
 | `/list-printer` | ListPrinterComponent | Printer list |
 | `/add-printer` | SavePrinterComponent | Create printer |
 | `/edit-printer/:id` | SavePrinterComponent | Edit printer |
+| `/list-commanda` | ListCommandaComponent | Commanda list |
+| `/add-commanda` | SaveCommandaComponent | Create commanda |
+| `/edit-commanda/:id` | SaveCommandaComponent | Edit commanda |
+| `/list-commanda-type` | ListCommandaTypeComponent | Commanda type list |
+| `/add-commanda-type` | SaveCommandaTypeComponent | Create commanda type |
+| `/edit-commanda-type/:id` | SaveCommandaTypeComponent | Edit commanda type |
 | `/search-serial` | SearchSerialComponent | Serial search |
 | `/consumption` | ListConsumptionComponent | Consumption list |
 | `/close-shift` | CloseShiftComponent | Close cash shift |

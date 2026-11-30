@@ -1,0 +1,70 @@
+<div class="container-fluid">
+	<div class="row">
+		<div class="col-12">
+			<h1 class="my-3">{{ commanda.id ? 'Actualizar' : 'Agregar' }} comanda</h1>
+		</div>
+	</div>
+	<div class="card p-3">
+		<app-loading [is_loading]="is_loading"></app-loading>
+		<form (submit)="save($event)" ngNativeValidate>
+			<div class="row my-2">
+				<div class="col-12 col-md-4 form-group">
+					<label for="name">Nombre</label>
+					<input type="text" id="name" name="name" class="form-control" [(ngModel)]="commanda.name" required>
+				</div>
+				<div class="col-12 col-md-4 form-group">
+					<label for="commanda_type_id">Tipo de comanda</label>
+					<select id="commanda_type_id" name="commanda_type_id" class="form-control" [(ngModel)]="commanda.commanda_type_id">
+						<option [ngValue]="0" disabled>Seleccionar</option>
+						@for (commanda_type of commanda_type_array; track commanda_type.id) {
+							<option [ngValue]="commanda_type.id">{{ commanda_type.name | titlecase }}</option>
+						}
+					</select>
+				</div>
+				<div class="col-12 col-md-4 form-group">
+					<label for="print_preferences">Preferencias de Impresión</label>
+					<select id="print_preferences" name="print_preferences" class="form-control" [(ngModel)]="commanda.print_preferences">
+						<option value="ONLY_DISPLAY">No Imprimir</option>
+						<option value="PRINT_ONLY_NEW_ITEMS">Artículos nuevos de comanda</option>
+						<option value="PRINT_PARTIAL">Solo artículos de comanda</option>
+						<option value="FULL_PRINT">Todos los artículos</option>
+					</select>
+				</div>
+			</div>
+			<div class="row my-2">
+				<div class="col-12 col-md-4 form-group">
+					<label for="order_display_preferences">Preferencias Pantalla</label>
+					<select id="order_display_preferences" name="order_display_preferences" class="form-control" [(ngModel)]="commanda.order_display_preferences">
+						<option value="COMMANDA_TYPE_ORDERS">Solo ordenes de comanda</option>
+						<option value="ALL_ORDERS">Todas las ordenes</option>
+					</select>
+				</div>
+				<div class="col-12 col-md-4 form-group">
+					<label for="store_id">Sucursal</label>
+					<select id="store_id" name="store_id" class="form-control" [(ngModel)]="commanda.store_id">
+						<option [ngValue]="0" disabled>Seleccionar</option>
+						@for (store of store_array; track store.id) {
+							<option [ngValue]="store.id">{{ store.name | titlecase }}</option>
+						}
+					</select>
+				</div>
+			</div>
+			<div class="row my-2">
+				<div class="col-12 col-md-4 form-group">
+					<label for="printer_port">Puerto</label>
+					<input type="text" id="printer_port" name="printer_port" class="form-control" [(ngModel)]="commanda.printer_port">
+				</div>
+				<div class="col-12 col-md-4 form-group">
+					<label for="printer_ip">Ip</label>
+					<input type="text" id="printer_ip" name="printer_ip" class="form-control" [(ngModel)]="commanda.printer_ip">
+				</div>
+			</div>
+			<div class="text-end">
+				<button type="submit" class="btn btn-primary" [disabled]="is_loading">Guardar</button>
+			</div>
+		</form>
+	</div>
+	<div class="d-flex justify-content-end mt-3">
+		<a class="btn btn-secondary" [routerLink]="['/list-commanda']">Cancelar</a>
+	</div>
+</div>

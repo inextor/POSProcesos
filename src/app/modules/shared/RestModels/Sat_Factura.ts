@@ -14,6 +14,7 @@ export interface Sat_Factura{
 	serie: string | null;
 	solicitud_cancelacion_sat_timestamp:Date | null;
 	system_cancelled_timestamp:Date | null;
+	total:number | null;
 	transaccion:string | null;
 	type:'NORMAL'|'COMPLEMENTO_PAGO'|'POR_PERIODO'|'NOTA_CREDITO'|'PAGO_PARCIAL'|'DESCONOCIDO';
 	updated:Date;

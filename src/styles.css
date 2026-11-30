@@ -117,3 +117,9 @@ dialog::backdrop
 		display:block;
 	}
 }
+
+/* Bootstrap reboot underlines all anchors; the app design uses plain links */
+a
+{
+	text-decoration: none;
+}

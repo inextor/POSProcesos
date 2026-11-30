@@ -31,7 +31,7 @@ export interface CSatFacturaInfo extends Sat_Factura
 	system_status: string;
 	client_name?: string;
 	folio: string | null;
-	total?: number;
+	total: number | null;
 	type:'NORMAL'|'COMPLEMENTO_PAGO'|'POR_PERIODO'|'NOTA_CREDITO'|'PAGO_PARCIAL'|'DESCONOCIDO';
 	payment_id:number;
 	system_cancelled_timestamp:Date;

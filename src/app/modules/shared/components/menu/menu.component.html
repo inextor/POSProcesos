@@ -741,7 +741,7 @@
 							}
 							@if (rest.preferences.restaurant_enabled && (rest.user_permission.view_commandas || rest.user_permission.add_commandas)) {
 								<li class="side-nav-item">
-									<a [attr.href]="external_base_url + '/#/list-commanda'" class="side-nav-link pe-0" aria-expanded="false">
+									<a class="side-nav-link" routerLink="/list-commanda" aria-expanded="false" routerLinkActive="active">
 										<i class="svg-icon">
 											<svg xmlns="http://www.w3.org/2000/svg" width="1.2em" height="1.2em" viewBox="0 0 24 24"><path fill="currentColor" d="m15.45 15.05l1.1-1.05l-2.1-2.1q.275-.425.413-.9T15 10q0-1.475-1.037-2.488T11.5 6.5q-1.425 0-2.463 1.013T8 10q0 1.475 1.038 2.488T11.5 13.5q.525 0 .988-.137t.912-.413zM11.5 12q-.825 0-1.412-.587T9.5 10q0-.825.588-1.412T11.5 8q.8 0 1.4.588T13.5 10q0 .825-.587 1.413T11.5 12M4 18q-.825 0-1.412-.587T2 16V5q0-.825.588-1.412T4 3h16q.825 0 1.413.588T22 5v11q0 .825-.587 1.413T20 18zm-3 3v-2h22v2z"/></svg>
 										</i>
@@ -761,7 +761,7 @@
 							}
 							@if (rest.preferences.restaurant_enabled && (rest.user_permission.view_commandas || rest.user_permission.add_commandas)) {
 								<li class="side-nav-item">
-									<a [attr.href]="external_base_url + '/#/list-commanda-type'" class="side-nav-link pe-0" aria-expanded="false">
+									<a class="side-nav-link" routerLink="/list-commanda-type" aria-expanded="false" routerLinkActive="active">
 										<i class="svg-icon">
 											<svg xmlns="http://www.w3.org/2000/svg" width="1.2em" height="1.2em" viewBox="0 0 24 24"><path fill="currentColor" d="m15.45 15.05l1.1-1.05l-2.1-2.1q.275-.425.413-.9T15 10q0-1.475-1.037-2.488T11.5 6.5q-1.425 0-2.463 1.013T8 10q0 1.475 1.038 2.488T11.5 13.5q.525 0 .988-.137t.912-.413zM11.5 12q-.825 0-1.412-.587T9.5 10q0-.825.588-1.412T11.5 8q.8 0 1.4.588T13.5 10q0 .825-.587 1.413T11.5 12M4 18q-.825 0-1.412-.587T2 16V5q0-.825.588-1.412T4 3h16q.825 0 1.413.588T22 5v11q0 .825-.587 1.413T20 18zm-3 3v-2h22v2z"/></svg>
 										</i>
@@ -939,7 +939,7 @@
 						<ul class="flex-column nav">
 							@if (rest.user_permission.view_commandas || rest.user_permission.add_commandas) {
 								<li class="side-nav-item">
-									<a [attr.href]="external_base_url + '/#/list-commanda-type'" class="side-nav-link pe-0" aria-expanded="false" >
+									<a class="side-nav-link" routerLink="/list-commanda-type" aria-expanded="false" routerLinkActive="active">
 										<i class="svg-icon">
 											<svg xmlns="http://www.w3.org/2000/svg" width="1.2em" height="1.2em" viewBox="0 0 24 24"><path fill="currentColor" d="m15.45 15.05l1.1-1.05l-2.1-2.1q.275-.425.413-.9T15 10q0-1.475-1.037-2.488T11.5 6.5q-1.425 0-2.463 1.013T8 10q0 1.475 1.038 2.488T11.5 13.5q.525 0 .988-.137t.912-.413zM11.5 12q-.825 0-1.412-.587T9.5 10q0-.825.588-1.412T11.5 8q.8 0 1.4.588T13.5 10q0 .825-.587 1.413T11.5 12M4 18q-.825 0-1.412-.587T2 16V5q0-.825.588-1.412T4 3h16q.825 0 1.413.588T22 5v11q0 .825-.587 1.413T20 18zm-3 3v-2h22v2z"/></svg>
 										</i>
@@ -977,11 +977,11 @@
 							}
 							@if (rest.user_permission.view_commandas || rest.user_permission.add_commandas) {
 								<li class="side-nav-item">
-									<a [attr.href]="external_base_url + '/#/list-commanda-type'" class="side-nav-link pe-0" aria-expanded="false" >
+									<a class="side-nav-link" routerLink="/list-commanda" aria-expanded="false" routerLinkActive="active">
 										<i class="svg-icon">
 											<svg xmlns="http://www.w3.org/2000/svg" width="1.2em" height="1.2em" viewBox="0 0 24 24"><path fill="currentColor" d="m15.45 15.05l1.1-1.05l-2.1-2.1q.275-.425.413-.9T15 10q0-1.475-1.037-2.488T11.5 6.5q-1.425 0-2.463 1.013T8 10q0 1.475 1.038 2.488T11.5 13.5q.525 0 .988-.137t.912-.413zM11.5 12q-.825 0-1.412-.587T9.5 10q0-.825.588-1.412T11.5 8q.8 0 1.4.588T13.5 10q0 .825-.587 1.413T11.5 12M4 18q-.825 0-1.412-.587T2 16V5q0-.825.588-1.412T4 3h16q.825 0 1.413.588T22 5v11q0 .825-.587 1.413T20 18zm-3 3v-2h22v2z"/></svg>
 										</i>
-										<span>Tipos de Comandas</span>
+										<span>Comandas</span>
 									</a>
 								</li>
 							}

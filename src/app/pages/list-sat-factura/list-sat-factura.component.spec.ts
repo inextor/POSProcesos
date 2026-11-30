@@ -101,4 +101,23 @@ describe('ListSatFacturaComponent', () =>
 
 		expect(result.agent_name).toBe('');
 	});
+
+	it('should use sat_factura total for POR_PERIODO', () =>
+	{
+		const factura = makeFactura({ id: 9, order_id: null, type: 'POR_PERIODO', total: 1234.56 });
+
+		const result = component.getType(factura, [], [], new Map<number, string>());
+
+		expect(result.total).toBe(1234.56);
+		expect(result.name_type).toBe('Factura por periodo');
+	});
+
+	it('should default POR_PERIODO total to 0 when sat_factura total is null', () =>
+	{
+		const factura = makeFactura({ id: 10, order_id: null, type: 'POR_PERIODO', total: null });
+
+		const result = component.getType(factura, [], [], new Map<number, string>());
+
+		expect(result.total).toBe(0);
+	});
 });

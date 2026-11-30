@@ -257,7 +257,8 @@ export class ListSatFacturaComponent extends BaseComponent implements OnInit
 		let client_name = order?.sat_razon_social || order?.client_name || '';
 		let agent_name = order?.client_user_id ? (agent_by_client.get(order.client_user_id) ?? '') : '';
 
-		let total = sat_factura.type == 'POR_PERIODO' ? 0
+		let total = sat_factura.type == 'POR_PERIODO'
+			? Number(sat_factura.total ?? 0)
 			: ((order?.total || 0) - (order?.discount || 0)) || (payment_info?.payment.payment_amount || 0);
 
 		let pdf_url = this.rest.getApiUrl() + '/getFacturaPdf.php?sat_factura_id=' + sat_factura.id;
