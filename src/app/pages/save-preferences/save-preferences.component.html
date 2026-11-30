@@ -1,0 +1,527 @@
+<div class="container-fluid">
+<h1 class="my-3">{{preferences.id ? 'Actualizar' : 'Agregar'}} Preferencias</h1>
+<app-loading [is_loading]="is_loading"></app-loading>
+<div class="card p-3 mb-3">
+<form (ngSubmit)="save()" ngNativeValidate>
+<div class="row">
+<div class="col-12 col-lg-6 col-xl-4">
+<h4 class="my-3">Imagen Principal</h4>
+<div class="row p-3">
+<div class="col-6 col-md-4">
+<label>Nombre</label>
+<input type="text" name="name" [(ngModel)]="preferences.name" class="form-control">
+</div>
+<div class="col-6 col-md-4">
+<label>Logo</label>
+<app-image-uploader [can_be_deleted]="true" [(image)]="preferences.logo_image_id" [max_width]="500"></app-image-uploader>
+</div>
+<div class="col-6 col-md-4">
+<label>Imagen de Login</label>
+<app-image-uploader [can_be_deleted]="true" [(image)]="preferences.login_image_id" [max_width]="500"></app-image-uploader>
+</div>
+<div class="col-6 col-md-4">
+<label>Imagen default de Ticket</label>
+<app-image-uploader [can_be_deleted]="true" [(image)]="preferences.default_ticket_image_id"></app-image-uploader>
+</div>
+<div class="col-6 col-md-4">
+<label>Color de Links</label>
+<input type="color" name="link_color" [(ngModel)]="preferences.link_color" class="form-control">
+</div>
+<div class="col-6 col-md-4">
+<label>Sobre El Link</label>
+<input type="color" name="link_hover" [(ngModel)]="preferences.link_hover" class="form-control">
+</div>
+</div>
+</div>
+<div class="col-12 col-lg-6 col-xl-4">
+<h4 class="my-3">Fondo</h4>
+<div class="row p-3">
+<div class="col-12 col-md-6">
+<div>
+<label>Imagen de Fondo Principal</label>
+<app-image-uploader [can_be_deleted]="true" [(image)]="preferences.background_image_id" [max_width]="1920"></app-image-uploader>
+</div>
+<div>
+<select class="form-control" name="background_image_size" [(ngModel)]="preferences.background_image_size">
+<option value="cover">Completa</option>
+<option value="repeat">Repetir</option>
+</select>
+</div>
+</div>
+<div class="col-12 col-md-6">
+<div>
+<label>Imagen Fondo Login</label>
+<app-image-uploader [can_be_deleted]="true" [(image)]="preferences.login_background_image_id" [max_width]="1920"></app-image-uploader>
+</div>
+<div>
+<select class="form-control" name="login_background_image_size" [(ngModel)]="preferences.login_background_image_size">
+<option value="cover">Completa</option>
+<option value="repeat">Repetir</option>
+</select>
+</div>
+</div>
+</div>
+</div>
+<div class="col-12 col-lg-6 col-xl-4">
+<h4 class="my-3">Color de Gráficas</h4>
+<div class="row p-3">
+<div class="col-6">
+<input type="color" name="graphics_color" class="form-control" [ngModel]="charts_colors" (ngModelChange)="onChangeChartsColor($event)">
+</div>
+<div class="col-6">
+<input type="text" name="charts_colors" class="form-control" [(ngModel)]="preferences.charts_colors">
+</div>
+</div>
+<h4 class="my-3">Títulos y Texto</h4>
+<div class="row p-3">
+<div class="col-12 col-md-6 form-group">
+<label>Color de Titulos</label>
+<input type="color" name="titles_color" class="form-control" [(ngModel)]="preferences.titles_color">
+</div>
+<div class="col-6 col-md-6 form-group">
+<label>Color de textos</label>
+<input type="color" name="text_color" class="form-control" [(ngModel)]="preferences.text_color">
+</div>
+</div>
+</div>
+<div class="col-12 col-lg-6 col-xl-4">
+<h4 class="my-3">Cajas de contenido</h4>
+<div class="row p-3">
+<div class="col-12 form-group">
+<label>Color Fondo</label>
+<input type="color" name="card_background_color" class="form-control" [(ngModel)]="preferences.card_background_color">
+</div>
+<div class="col-12 form-group">
+<label>Opacidad color de fondo</label>
+<input type="range" min="1" max="100" name="card_background_opacity" class="form-control" [(ngModel)]="preferences.card_background_opacity">
+</div>
+<div class="col-6 form-group">
+<label>Redondeo de cajas</label>
+<input type="text" name="card_border_radius" class="form-control" [(ngModel)]="preferences.card_border_radius">
+</div>
+<div class="col-6 form-group">
+<label>Color borde</label>
+<input type="color" name="card_border_color" class="form-control" [(ngModel)]="preferences.card_border_color">
+</div>
+</div>
+</div>
+<div class="col-12 col-lg-6 col-xl-4">
+<h4 class="my-3">Menú</h4>
+<div class="row p-3">
+<div class="col-6">
+<label>Tipo de Fondo de Menú</label>
+<select class="form-control" name="menu_background_type" [ngModel]="preferences.menu_background_type" (ngModelChange)="menuBackgroundTypeChange($event)">
+<option value="IMAGE">Imagen de fondo</option>
+<option value="COLOR">Color de fondo</option>
+</select>
+</div>
+@if (preferences.menu_background_type == 'IMAGE') {
+<div class="col-6">
+<label>Imagen de fondo</label>
+<app-image-uploader [can_be_deleted]="true" [(image)]="preferences.menu_background_image_id"></app-image-uploader>
+</div>
+<div class="col-6">
+<label>Tamaño imagen Fondo</label>
+<select class="form-control" name="menu_background_image_size" [(ngModel)]="preferences.menu_background_image_size">
+<option value="cover">Completa</option>
+<option value="repeat">Repetir</option>
+</select>
+</div>
+}
+@if (preferences.menu_background_type == 'COLOR') {
+<div class="col-6">
+<label>Color de Fondo</label>
+<input type="color" name="menu_background_color" [(ngModel)]="preferences.menu_background_color" class="form-control">
+</div>
+<div class="col-12">
+<label>Opacidad Color Fondo</label>
+<input type="range" min="1" max="100" name="menu_color_opacity" class="form-control" [(ngModel)]="preferences.menu_color_opacity">
+</div>
+}
+</div>
+<div class="row p-3">
+<div class="col-6">
+<label>Color de texto</label>
+<input type="color" name="menu_text_color" [(ngModel)]="preferences.menu_text_color" class="form-control">
+</div>
+<div class="col-6">
+<label>Color de iconos</label>
+<input type="color" name="menu_icon_color" [(ngModel)]="preferences.menu_icon_color" class="form-control">
+</div>
+<div class="col-6">
+<label>Color de texto del titulo</label>
+<input type="color" name="menu_title_color" [(ngModel)]="preferences.menu_title_color" class="form-control">
+</div>
+</div>
+</div>
+<div class="col-12 col-lg-6 col-xl-4">
+<h4 class="my-3">Submenú</h4>
+<div class="row p-3">
+<div class="col-12">
+<label>Color de fondo</label>
+<input type="color" name="submenu_background_color" [(ngModel)]="preferences.submenu_background_color" class="form-control">
+</div>
+<div class="col-12">
+<label>Opacidad Color Fondo Menú</label>
+<input type="range" min="1" max="100" name="submenu_color_opacity" class="form-control" [(ngModel)]="preferences.submenu_color_opacity">
+</div>
+<div class="col-6">
+<label>Color de Texto</label>
+<input type="color" name="submenu_text_color" [(ngModel)]="preferences.submenu_text_color" class="form-control">
+</div>
+<div class="col-6">
+<label>Color de Iconos</label>
+<input type="color" name="submenu_icon_color" [(ngModel)]="preferences.submenu_icon_color" class="form-control">
+</div>
+</div>
+</div>
+<div class="col-12 col-lg-6 col-xl-4">
+<h4 class="my-3">Encabezado</h4>
+<div class="row p-3">
+@if (preferences.header_background_color != 'none') {
+<div class="col-6 col-md-4">
+<label>Color de Fondo Encabezado</label>
+<input type="color" name="header_background_color" [(ngModel)]="preferences.header_background_color" class="form-control">
+</div>
+}
+<div class="col-6 form-check form-switch">
+<label class="form-check-label">Encabezado Sin Color de fondo</label>
+<input type="checkbox" name="bg_color_transparente" (click)="updateNone('header_background_color',$event,'#8f6653')" class="form-check-input" [checked]="preferences.header_background_color=='none'">
+</div>
+@if (preferences.header_background_color != 'none') {
+<div class="col-6 col-md-4">
+<label>Color Texto</label>
+<input type="color" name="header_text_color" [(ngModel)]="preferences.header_text_color" class="form-control">
+</div>
+}
+</div>
+<h4 class="my-3">Estilo de Botones</h4>
+<div class="row p-3">
+<div class="col-6 form-group">
+<label>Fondo</label>
+<select name="button_style" class="form-control" [(ngModel)]="preferences.button_style">
+<option value="transparent">Plano</option>
+<option value="linear-gradient(180deg,rgba(255, 255, 255, 0.2), rgba(0, 0, 0, 0.40), rgba(255, 255, 255, 0))">Tipo 1 Negro</option>
+<option value="linear-gradient(180deg,rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.40), rgba(255, 255, 255, 0))">Tipo 1 Blanco</option>
+<option value="linear-gradient(180deg,rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.0), rgba(0, 0, 0, 0.4))">Tipo 2 Negro</option>
+<option value="linear-gradient(180deg,rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.0), rgba(255, 255, 255, 0.4))">Tipo 2 Blanco</option>
+<option value="linear-gradient(180deg,rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.0))">Tipo 3 Negro</option>
+<option value="linear-gradient(180deg,rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.0))">Tipo 3 Blanco</option>
+<option value="linear-gradient(180deg,rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.5))">Tipo 4 Negro</option>
+<option value="linear-gradient(180deg, rgba(255, 255, 255, 0.0),rgba(255, 255, 255, 0.5))">Tipo 4 Blanco</option>
+</select>
+</div>
+<div class="col-6">
+<label>Radio de borde</label>
+<input type="text" name="button_border_radius" class="form-control" [(ngModel)]="preferences.button_border_radius">
+</div>
+<div class="col-6">
+<label>Ejemplo estilo</label>
+<div>
+<button type="button" class="btn btn-primary" [ngStyle]="{'background-image': preferences.button_style}" (click)="$event.preventDefault()">EJEMPLO</button>
+</div>
+</div>
+</div>
+</div>
+<div class="col-12 col-lg-6 col-xl-4">
+<h4 class="my-3">Botón Primario</h4>
+<div class="row p-3">
+<div class="col-6 form-group">
+<label>Color texto</label>
+<input type="color" name="btn_primary_text_color" class="form-control" [(ngModel)]="preferences.btn_primary_text_color">
+</div>
+<div class="col-6 form-group">
+<label>Color texto mouse arriba</label>
+<input type="color" name="btn_primary_text_color_hover" class="form-control" [(ngModel)]="preferences.btn_primary_text_color_hover">
+</div>
+</div>
+<div class="row p-3">
+<div class="col-6 form-check form-switch">
+<label class="form-check-label">Sin Color de fondo</label>
+<input type="checkbox" name="btn_primary_bg_none" (click)="updateNone('btn_primary_bg_color',$event,'#8f6653')" class="form-check-input" [checked]="preferences.btn_primary_bg_color=='none'">
+</div>
+@if (preferences.btn_primary_bg_color != 'none') {
+<div class="col-6 form-group">
+<label>Color fondo</label>
+<input type="color" name="btn_primary_bg_color" class="form-control" [(ngModel)]="preferences.btn_primary_bg_color">
+</div>
+}
+</div>
+<div class="row p-3">
+<div class="col-6 form-check form-switch">
+<label class="form-check-label">Sin Color de fondo mouse arriba</label>
+<input type="checkbox" name="btn_primary_bg_hover_none" (click)="updateNone('btn_primary_bg_color_hover',$event,'#8f6653')" class="form-check-input" [checked]="preferences.btn_primary_bg_color_hover=='none'">
+</div>
+@if (preferences.btn_primary_bg_color_hover != 'none') {
+<div class="col-6 form-group">
+<label>Color fondo mouse arriba</label>
+<input type="color" name="btn_primary_bg_color_hover" class="form-control" [(ngModel)]="preferences.btn_primary_bg_color_hover">
+</div>
+}
+</div>
+<div class="row p-3">
+<div class="col-6 form-check form-switch">
+<label class="form-check-label">Sin Color de borde</label>
+<input type="checkbox" name="btn_primary_border_none" (click)="updateNone('btn_primary_border_color',$event,'#8f6653')" class="form-check-input" [checked]="preferences.btn_primary_border_color=='none'">
+</div>
+@if (preferences.btn_primary_border_color != 'none') {
+<div class="col-6 form-group">
+<label>Color de borde</label>
+<input type="color" name="btn_primary_border_color" class="form-control" [(ngModel)]="preferences.btn_primary_border_color">
+</div>
+}
+</div>
+<div class="row p-3">
+<div class="col-6 form-check form-switch">
+<label class="form-check-label">Sin Color de borde mouse arriba</label>
+<input type="checkbox" name="btn_primary_border_hover_none" (click)="updateNone('btn_primary_border_color_hover',$event,'#8f6653')" class="form-check-input" [checked]="preferences.btn_primary_border_color_hover=='none'">
+</div>
+@if (preferences.btn_primary_border_color_hover != 'none') {
+<div class="col-6 form-group">
+<label>Color fondo borde mouse arriba</label>
+<input type="color" name="btn_primary_border_color_hover" class="form-control" [(ngModel)]="preferences.btn_primary_border_color_hover">
+</div>
+}
+</div>
+</div>
+<div class="col-12 col-lg-6 col-xl-4">
+<h4 class="my-3">Botón Secundario</h4>
+<div class="row p-3">
+<div class="col-6 form-group">
+<label>Color texto</label>
+<input type="color" name="btn_secondary_text_color" class="form-control" [(ngModel)]="preferences.btn_secondary_text_color">
+</div>
+<div class="col-6 form-group">
+<label>Color texto mouse arriba</label>
+<input type="color" name="btn_secondary_text_color_hover" class="form-control" [(ngModel)]="preferences.btn_secondary_text_color_hover">
+</div>
+</div>
+<div class="row p-3">
+<div class="col-6 form-check form-switch">
+<label class="form-check-label">Sin Color de fondo</label>
+<input type="checkbox" name="btn_secondary_bg_none" (click)="updateNone('btn_secondary_bg_color',$event,'#8f6653')" class="form-check-input" [checked]="preferences.btn_secondary_bg_color=='none'">
+</div>
+@if (preferences.btn_secondary_bg_color != 'none') {
+<div class="col-6 form-group">
+<label>Color fondo</label>
+<input type="color" name="btn_secondary_bg_color" class="form-control" [(ngModel)]="preferences.btn_secondary_bg_color">
+</div>
+}
+</div>
+<div class="row p-3">
+<div class="col-6 form-check form-switch">
+<label class="form-check-label">Sin Color de fondo mouse arriba</label>
+<input type="checkbox" name="btn_secondary_bg_hover_none" (click)="updateNone('btn_secondary_bg_color_hover',$event,'#8f6653')" class="form-check-input" [checked]="preferences.btn_secondary_bg_color_hover=='none'">
+</div>
+@if (preferences.btn_secondary_bg_color_hover != 'none') {
+<div class="col-6 form-group">
+<label>Color fondo mouse arriba</label>
+<input type="color" name="btn_secondary_bg_color_hover" class="form-control" [(ngModel)]="preferences.btn_secondary_bg_color_hover">
+</div>
+}
+</div>
+<div class="row p-3">
+<div class="col-6 form-check form-switch">
+<label class="form-check-label">Sin Color de borde</label>
+<input type="checkbox" name="btn_secondary_border_none" (click)="updateNone('btn_secondary_border_color',$event,'#8f6653')" class="form-check-input" [checked]="preferences.btn_secondary_border_color=='none'">
+</div>
+@if (preferences.btn_secondary_border_color != 'none') {
+<div class="col-6 form-group">
+<label>Color de borde</label>
+<input type="color" name="btn_secondary_border_color" class="form-control" [(ngModel)]="preferences.btn_secondary_border_color">
+</div>
+}
+</div>
+<div class="row p-3">
+<div class="col-6 form-check form-switch">
+<label class="form-check-label">Sin Color de borde mouse arriba</label>
+<input type="checkbox" name="btn_secondary_border_hover_none" (click)="updateNone('btn_secondary_border_color_hover',$event,'#8f6653')" class="form-check-input" [checked]="preferences.btn_secondary_border_color_hover=='none'">
+</div>
+@if (preferences.btn_secondary_border_color_hover != 'none') {
+<div class="col-6 form-group">
+<label>Color fondo borde mouse arriba</label>
+<input type="color" name="btn_secondary_border_color_hover" class="form-control" [(ngModel)]="preferences.btn_secondary_border_color_hover">
+</div>
+}
+</div>
+</div>
+<div class="col-12 col-lg-6 col-xl-4 mb-3">
+<h4 class="my-3">Punto de Venta</h4>
+<div class="row p-3">
+<div class="col-12 col-md-6 form-group">
+<label>Tipo de Interfaz</label>
+<select name="default_input_type" [(ngModel)]="preferences.default_input_type" class="form-control" required>
+<option value="TACTILE">Touch</option>
+<option value="KEYBOARD">Teclado</option>
+</select>
+</div>
+<div class="col-12 col-md-6 form-group">
+<label>Cantidad de Categorias en touch</label>
+<select name="pv_show_all_categories" [(ngModel)]="preferences.pv_show_all_categories" class="form-control" required>
+<option value="NO">Solo Seleccionadas</option>
+<option value="YES">Todas</option>
+</select>
+</div>
+<div class="col-12 col-md-6 form-group">
+<label>Ticket de Corte</label>
+<select name="default_cash_close_receipt" [(ngModel)]="preferences.default_cash_close_receipt" class="form-control" required>
+<option value="1">Detalle Ventas + totales</option>
+<option value="2">Solo Totales</option>
+<option value="3">Detalle Ventas + totales 57mm</option>
+</select>
+</div>
+<div class="col-12 col-md-6 form-group">
+<label>Ticket</label>
+<select name="default_print_receipt" [(ngModel)]="preferences.default_print_receipt" class="form-control" required>
+<option value="1">Normal</option>
+<option value="2">Compacto</option>
+<option value="3">Compacto(flotante)</option>
+<option value="4">Con Total,Porcentaje y descuento total</option>
+<option value="5">Simple 57mm</option>
+<option value="6">Normal 80mm</option>
+<option value="7">Normal Redirección</option>
+<option value="8">USB</option>
+</select>
+</div>
+<div class="col-12 col-md-6 form-group">
+<label>Nombre Artículo</label>
+<select name="display_categories_on_items" [(ngModel)]="preferences.display_categories_on_items" class="form-control" required>
+<option value="YES">Categoria + Artículo</option>
+<option value="NO">Solo Artículo</option>
+</select>
+</div>
+<div class="col-12 col-md-6 form-group">
+<label>Mostrar Total en USD</label>
+<select name="pos_display_total_USD" [(ngModel)]="preferences.pos_display_total_USD" class="form-control" required>
+<option [ngValue]="1">Habilitado</option>
+<option [ngValue]="0">Deshabilitado</option>
+</select>
+</div>
+<div class="col-12 col-md-6 form-group">
+<label>Mostrar IVA</label>
+<select name="pos_display_IVA" [(ngModel)]="preferences.pos_display_IVA" class="form-control" required>
+<option [ngValue]="1">Habilitado</option>
+<option [ngValue]="0">Deshabilitado</option>
+</select>
+</div>
+<div class="col-12 col-md-6 form-group">
+<label>Mostrar Subtotal</label>
+<select name="pos_display_subtotal" [(ngModel)]="preferences.pos_display_subtotal" class="form-control" required>
+<option [ngValue]="1">Habilitado</option>
+<option [ngValue]="0">Deshabilitado</option>
+</select>
+</div>
+<div class="col-12 col-md-6 form-group">
+<label>Mostrar Tipo de Cambio</label>
+<select name="pos_display_currency_rate" [(ngModel)]="preferences.pos_display_currency_rate" class="form-control" required>
+<option [ngValue]="1">Habilitado</option>
+<option [ngValue]="0">Deshabilitado</option>
+</select>
+</div>
+<div class="col-12 col-md-6 form-group">
+<label>Mostrar Ordenes Abiertas</label>
+<select name="pv_show_orders" [(ngModel)]="preferences.pv_show_orders" class="form-control" required>
+<option value="OPEN_SAME_DAY">Ordenes abiertas Mismo Dia</option>
+<option value="ALL_OPEN">Todas las Ordenes Abiertas</option>
+</select>
+</div>
+<div class="col-6 form-group">
+<label>Color fondo barra</label>
+<input type="color" name="pv_bar_background_color" class="form-control" [(ngModel)]="preferences.pv_bar_background_color">
+</div>
+<div class="col-6 form-group">
+<label>Color texto</label>
+<input type="color" name="pv_bar_text_color" class="form-control" [(ngModel)]="preferences.pv_bar_text_color">
+</div>
+<div class="col-6 form-group">
+<label>Color texto total</label>
+<input type="color" name="pv_bar_total_color" class="form-control" [(ngModel)]="preferences.pv_bar_total_color">
+</div>
+<div class="col-6 form-group">
+<label>Color de fondo de selección</label>
+<input type="color" name="item_selected_background_color" class="form-control" [(ngModel)]="preferences.item_selected_background_color">
+</div>
+<div class="col-6 form-group">
+<label>Color texto de selección</label>
+<input type="color" name="item_selected_text_color" class="form-control" [(ngModel)]="preferences.item_selected_text_color">
+</div>
+</div>
+</div>
+<div class="col-12 col-lg-6 col-xl-4 mb-3">
+<h4 class="my-3">Sistema</h4>
+<div class="row p-3">
+<div class="col-12 form-group">
+<label>Disponibilidad por defecto nuevo artículo</label>
+<select name="default_pos_availability_type" [(ngModel)]="preferences.default_pos_availability_type" class="form-control" required>
+<option value="ALWAYS">Siempre</option>
+<option value="ON_STOCK">En Inventario</option>
+</select>
+</div>
+<div class="col-12 form-group">
+<label>Acción a realizar en devoluciones</label>
+<select name="default_return_action" [(ngModel)]="preferences.default_return_action" class="form-control" required>
+<option value="RETURN_TO_STOCK">Devolver a inventario</option>
+<option value="ADD_TO_MERMA">Enviar a merma</option>
+</select>
+</div>
+<div class="col-12 form-group">
+<label>Tipo de corte por usuario</label>
+<select name="default_cash_close_type" [(ngModel)]="preferences.default_cash_close_type" class="form-control" required>
+<option value="SIMPLE">Corte sencillo</option>
+<option value="DETAILED">Corte detallado</option>
+</select>
+</div>
+<div class="col-12 form-group">
+<label>Opciones en cotizaciones</label>
+<select name="quote_options_enabled" [(ngModel)]="preferences.quote_options_enabled" class="form-control" required>
+<option [ngValue]="1">Habilitado</option>
+<option [ngValue]="0">Deshabilitado</option>
+</select>
+</div>
+<div class="col-12 form-group">
+<label>Mostrar pie con agente de venta en cotización</label>
+<select name="quote_agent_footer_enabled" [(ngModel)]="preferences.quote_agent_footer_enabled" class="form-control" required>
+<option [ngValue]="1">Habilitado</option>
+<option [ngValue]="0">Deshabilitado</option>
+</select>
+</div>
+<div class="col-12 form-group">
+<label>Archivos adjuntos (fotos) en órdenes</label>
+<select name="order_attachment_enabled" [(ngModel)]="preferences.order_attachment_enabled" class="form-control" required>
+<option [ngValue]="1">Habilitado</option>
+<option [ngValue]="0">Deshabilitado</option>
+</select>
+</div>
+<div class="col-12 form-group">
+<label>Facturación por pago (PER_PAYMENT)</label>
+<select name="cfdi_per_payment_enabled" [(ngModel)]="preferences.cfdi_per_payment_enabled" class="form-control" required>
+<option [ngValue]="1">Habilitado</option>
+<option [ngValue]="0">Deshabilitado</option>
+</select>
+</div>
+<div class="col-12 form-group">
+<label>Asignación automática de agente en ventas</label>
+<select name="sale_agent_assignment_mode" [(ngModel)]="preferences.sale_agent_assignment_mode" class="form-control" [disabled]="!sale_agent_assignment_mode_supported" required>
+@for (mode of sale_agent_modes; track mode) {
+<option [value]="mode">{{sale_agent_mode_labels[mode]}}</option>
+}
+</select>
+@if (!sale_agent_assignment_mode_supported) {
+<small class="text-muted">No disponible hasta migrar la base de datos (sale_agent_assignment_mode).</small>
+}
+@if (sale_agent_assignment_mode_supported) {
+<small class="text-muted">Afecta a todas las tiendas. Cambiar afecta comisiones de ventas sin agente asignado.</small>
+}
+</div>
+</div>
+</div>
+</div>
+<div class="text-end">
+<button type="submit" class="btn btn-primary" [disabled]="is_loading">Guardar</button>
+</div>
+</form>
+</div>
+<div class="d-flex justify-content-end mt-3">
+<button type="button" class="btn btn-secondary" (click)="location.back()">Cancelar</button>
+</div>
+</div>

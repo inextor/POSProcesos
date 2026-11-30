@@ -93,4 +93,7 @@ export interface Preferences {
   cfdi_per_payment_enabled?: number;
   order_attachment_enabled?: number;
   funeraria_enabled?: number;
+  sale_agent_assignment_mode?: 'CLIENT_OR_CREATOR' | 'ORDER_CREATOR' | 'NEVER';
+  quote_options_enabled?: number;
+  quote_agent_footer_enabled?: number;
 }

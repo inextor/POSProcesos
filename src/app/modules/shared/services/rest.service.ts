@@ -4,7 +4,7 @@ import { Rest,RestResponse, RestSimple, SearchObject } from './Rest';
 import { GetEmpty } from '../GetEmpty';
 import { OFFLINE_DB_SCHEMA } from '../OfflineDBSchema';
 import { ErrorMessage, Utils } from '../Utils';
-import { Preferences, Price_Type, Sat_Factura, User, User_Permission } from '../RestModels';
+import { Image, Preferences, Price_Type, Sat_Factura, User, User_Permission } from '../RestModels';
 import { HttpHeaders, HttpClient, HttpParams } from '@angular/common/http'
 import { BehaviorSubject, mergeMap, Observable, of, Subject } from 'rxjs';
 import { environment } from '../../../../environments/environment';
@@ -399,6 +399,17 @@ export class RestService
 		fd.append('is_private', (is_private ? '1' : '0'));
 		let url = `${this.domain_configuration.domain}/${this.url_base}/attachment.php`;
 		return this.http.post<AttachmentInfo>(url, fd, {headers: this.getSessionHeaders(), withCredentials: true});
+	}
+
+	uploadImage(file:File, is_private:boolean = false, max_width:number = 0, max_height:number = 0):Observable<Image>
+	{
+		let fd = new FormData();
+		fd.append('is_private', is_private ? '1' : '0');
+		fd.append('max_height', ''+max_height);
+		fd.append('max_width', ''+max_width);
+		fd.append('image', file, file.name);
+		let url = `${this.domain_configuration.domain}/${this.url_base}/image.php`;
+		return this.http.post<Image>(url, fd, {headers: this.getSessionHeaders(), withCredentials: true});
 	}
 
 	logout(redirect:boolean = true)

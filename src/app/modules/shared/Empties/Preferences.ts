@@ -92,6 +92,9 @@ export function preferences(): Preferences {
 		reservations_enabled: 0,
 		restaurant_enabled: 0,
 		user_attachments: "DISABLED",
-		default_cash_close_type: "SIMPLE"
+		default_cash_close_type: "SIMPLE",
+		sale_agent_assignment_mode: 'CLIENT_OR_CREATOR',
+		quote_options_enabled: 0,
+		quote_agent_footer_enabled: 0
 	};
 }
