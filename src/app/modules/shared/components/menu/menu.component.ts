@@ -59,30 +59,34 @@ export class MenuComponent extends BaseComponent
 
 				this.show_menu_stock = this.rest.user_permission.add_stock
 					|| this.rest.user_permission.global_add_stock
-					|| this.rest.user_permission.stocktake;
+					|| this.rest.user_permission.stocktake
+					|| this.rest.user_permission.view_global_stocktake;
 
 				this.show_menu_catalogs = this.rest.user_permission.add_items;
 				this.show_menu_shippings = this.rest.user_permission.send_shipping || this.rest.user_permission.global_send_shipping;
 				this.show_menu_prices = this.rest.user_permission.store_prices || this.rest.user_permission.add_items;
 
 				this.show_menu_accountant = false;
-				this.show_menu_production = this.rest.user_permission.production || this.rest.user_permission.add_roles;
+				this.show_menu_production = this.rest.user_permission.production;
 
 				this.show_menu_orders = this.rest.user_permission.reports || this.rest.user_permission.pos || this.rest.user_permission.global_pos;
 
 				this.show_menu_ecommerce = this.rest.preferences.ecommerce_enabled && this.rest.user_permission.add_user;
 
 				this.show_menu_reservations = false;
-				this.show_menu_reports = this.rest.user_permission.reports || this.rest.user_permission.view_facturas;
+				this.show_menu_reports = this.rest.user_permission.reports || this.rest.user_permission.factura_global
+					|| this.rest.user_permission.view_facturas;
 				this.show_menu_commissions = this.rest.user_permission.view_commissions
 					|| this.rest.user_permission.pay_commissions
 					|| this.rest.user_permission.approve_commissions;
 
 				this.show_menu_settings = this.rest.user_permission.add_user
-					|| this.rest.user_permission.add_commandas;
+					|| this.rest.user_permission.add_commandas
+					|| this.rest.user_permission.add_roles
+					|| this.rest.user_permission.add_bank_accounts;
 
 
-				this.show_menu_rentals = this.rest.user_permission.pos;
+				this.show_menu_rentals = this.rest.preferences.reservations_enabled && this.rest.user_permission.pos;
 				this.show_menu_consignments = this.rest.user_permission.add_consignment_received
 					|| this.rest.user_permission.view_consignment_received
 					|| this.rest.user_permission.add_consignment_delivered

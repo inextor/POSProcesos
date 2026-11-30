@@ -54,6 +54,7 @@ export interface User_Permission {
   list_orders: any;
   order_delivery: any;
   open_cashier_box_anytime: any;
+  add_bank_accounts: any;
   pay_bills: any;
   pos: any;
   preferences: any;

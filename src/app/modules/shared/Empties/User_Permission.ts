@@ -4,6 +4,7 @@ export function user_permission(): User_Permission {
 	return {
 		add_accounts: 0,
 		add_asistance: 0,
+		add_bank_accounts: 0,
 		add_bills: 0,
 		add_commandas: 0,
 		add_consignment_delivered: 0,
