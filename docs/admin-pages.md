@@ -122,6 +122,12 @@ Admin-related pages in the application manage system configuration, production, 
 | `/list-commanda-type` | ListCommandaTypeComponent | Commanda type list |
 | `/add-commanda-type` | SaveCommandaTypeComponent | Create commanda type |
 | `/edit-commanda-type/:id` | SaveCommandaTypeComponent | Edit commanda type |
+| `/list-pharos-credentials` | ListPharosCredentialsComponent | Pharos credentials list |
+| `/add-pharos-credentials` | SavePharosCredentialsComponent | Create pharos credentials |
+| `/edit-pharos-credentials/:id` | SavePharosCredentialsComponent | Edit pharos credentials |
+| `/list-ticket-config` | ListTicketConfigComponent | Ticket config list |
+| `/add-ticket-config` | SaveTicketConfigComponent | Create ticket config |
+| `/edit-ticket-config/:id` | SaveTicketConfigComponent | Edit ticket config |
 | `/search-serial` | SearchSerialComponent | Serial search |
 | `/consumption` | ListConsumptionComponent | Consumption list |
 | `/close-shift` | CloseShiftComponent | Close cash shift |

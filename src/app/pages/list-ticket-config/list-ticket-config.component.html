@@ -1,0 +1,87 @@
+<div class="container-fluid">
+	<div class="row align-items-center">
+		<div class="col-8">
+			<h1 class="my-3">Configuraciones de Ticket</h1>
+		</div>
+		<div class="col-4 text-end">
+			<a class="btn btn-secondary" [routerLink]="['/add-ticket-config']">Agregar Configuracion</a>
+		</div>
+	</div>
+	<div class="card px-1 px-md-2 py-3 mt-3">
+		<app-loading [is_loading]="is_loading"></app-loading>
+		<div class="table-responsive">
+			<table class="table table-striped w-100">
+				<thead>
+					<tr>
+						<th>Id</th>
+						<th>Nombre</th>
+						<th>Encabezado</th>
+						<th>Pie</th>
+						<th class="text-end">Acciones</th>
+					</tr>
+				</thead>
+				<tbody>
+					@for (ticket of ticket_array; track ticket.id) {
+						<tr class="align-middle">
+							<td>
+								<a [routerLink]="['/edit-ticket-config', ticket.id]">{{ ticket.id }}</a>
+							</td>
+							<td>
+								<a [routerLink]="['/edit-ticket-config', ticket.id]">{{ ticket.name }}</a>
+							</td>
+							<td>
+								@if (ticket.header) {
+									<span class="text-truncate d-inline-block" style="max-width: 200px;">{{ ticket.header }}</span>
+								}
+								@if (!ticket.header) {
+									<span class="text-muted">-</span>
+								}
+							</td>
+							<td>
+								@if (ticket.footer) {
+									<span class="text-truncate d-inline-block" style="max-width: 200px;">{{ ticket.footer }}</span>
+								}
+								@if (!ticket.footer) {
+									<span class="text-muted">-</span>
+								}
+							</td>
+							<td class="text-end">
+								<a class="btn btn-primary btn-sm me-1" [routerLink]="['/edit-ticket-config', ticket.id]">Editar</a>
+								<button type="button" class="btn btn-primary btn-sm me-1" (click)="showCopyTicket(ticket)">Copiar</button>
+								<button type="button" class="btn btn-primary btn-sm" (click)="deleteTicket(ticket)">Eliminar</button>
+							</td>
+						</tr>
+					}
+					@empty {
+						<tr>
+							<td colspan="5">
+								<div class="alert alert-light m-3" role="alert">No se encontraron elementos</div>
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	</div>
+</div>
+<app-modal [(show)]="show_copy_ticket">
+	<div class="p-3">
+		<form (ngSubmit)="copyTicket()" ngNativeValidate>
+			<h2>Copiar Configuracion</h2>
+			<div class="row">
+				<div class="col-12 form-group">
+					<label>Nombre</label>
+					<input type="text" name="new_ticket_name" class="form-control" [(ngModel)]="new_ticket_name" autocomplete="off" required>
+				</div>
+			</div>
+			<div class="row mt-3">
+				<div class="col-6">
+					<button type="button" class="btn btn-secondary w-100" (click)="show_copy_ticket = false">Cancelar</button>
+				</div>
+				<div class="col-6">
+					<button type="submit" class="btn btn-primary w-100" [disabled]="is_loading">Copiar</button>
+				</div>
+			</div>
+		</form>
+	</div>
+</app-modal>

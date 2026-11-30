@@ -52,6 +52,8 @@ import { offer } from './Empties/Offer';
 import { billing_data } from './Empties/Billing_Data';
 import { commanda } from './Empties/Commanda';
 import { commanda_type } from './Empties/Commanda_Type';
+import { ticket } from './Empties/Ticket';
+import { pharos_credentials } from './Empties/Pharos_Credentials';
 
 /**
  * GetEmpty class provides static methods for creating empty/default instances of models.
@@ -113,4 +115,6 @@ export class GetEmpty {
 	static billing_data = billing_data;
 	static commanda = commanda;
 	static commanda_type = commanda_type;
+	static ticket = ticket;
+	static pharos_credentials = pharos_credentials;
 }

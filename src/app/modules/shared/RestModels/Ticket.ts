@@ -2,9 +2,18 @@ export interface Ticket {
   id: number;
   created: Date;
   created_by_user_id: number;
+  calculation_style: 'NORMAL' | 'SAT_FACTURA';
+  cash_close_footer: string | null;
+  cash_close_header: string | null;
+  credit_sale_text: string;
   exceptions_display: 'NEVER' | 'ONLY_IF_PRESENT';
+  expense_footer: string | null;
+  expense_header: string | null;
+  font_a_columns: number;
+  font_b_columns: number;
   footer: string | null;
   header: string | null;
+  image_width: number;
   item_money_sign_display: 'NEVER' | 'ALWAYS' | 'ONLY_IF_HAS_PRICE';
   item_name_display: 'TRUNCATED' | 'FULL';
   item_note_display: 'NEVER' | 'ALWAYS';
@@ -22,8 +31,22 @@ export interface Ticket {
   option_total_qty: 'NEVER' | 'ONLY_IF_HAS_PRICE' | 'ALWAYS';
   option_total_qty_times_price: 'NEVER' | 'ONLY_IF_HAS_PRICE' | 'ALWAYS';
   order_note_display: 'ALWAYS' | 'NEVER';
+  payment_footer: string | null;
+  payment_header: string | null;
+  purchase_footer: string | null;
+  purchase_header: string | null;
+  quote_footer: string | null;
+  quote_header: string | null;
+  return_footer: string | null;
+  return_header: string | null;
+  shipping_footer: string | null;
+  shipping_header: string | null;
+  stock_footer: string | null;
+  stock_header: string | null;
   updated: Date;
   updated_by_user_id: number;
+  withdrawal_footer: string | null;
+  withdrawal_header: string | null;
 }
 
 

@@ -1,0 +1,249 @@
+<div class="container-fluid px-1 px-md-3">
+	<h1 class="my-3">Configuracion de Ticket</h1>
+	<app-loading [is_loading]="is_loading"></app-loading>
+	<div class="card p-3 my-3">
+		<h4>Informacion General</h4>
+		<div class="row">
+			<div class="col-12 col-md-6">
+				<label class="form-label">Nombre</label>
+				<input type="text" name="name" class="form-control" [(ngModel)]="ticket.name" placeholder="Ej: Ticket POS Principal">
+			</div>
+			<div class="col-12 col-md-6">
+				<label class="form-label">Estilo de Calculo</label>
+				<select name="calculation_style" class="form-control" [(ngModel)]="ticket.calculation_style">
+					<option value="NORMAL">Normal (Practico)</option>
+					<option value="SAT_FACTURA">SAT Factura</option>
+				</select>
+				<small class="text-muted">Normal: calculos practicos. SAT: desglose de IVA/IEPS para facturacion.</small>
+			</div>
+		</div>
+		<div class="row mt-3">
+			<div class="col-12 col-md-6">
+				<label class="form-label">Columnas Font A</label>
+				<input type="number" name="font_a_columns" class="form-control" [(ngModel)]="ticket.font_a_columns" min="20" max="80" placeholder="48">
+				<small class="text-muted">Numero de columnas para font A (letra grande). Default: 48</small>
+			</div>
+			<div class="col-12 col-md-6">
+				<label class="form-label">Columnas Font B</label>
+				<input type="number" name="font_b_columns" class="form-control" [(ngModel)]="ticket.font_b_columns" min="20" max="80" placeholder="64">
+				<small class="text-muted">Numero de columnas para font B (letra pequena). Default: 64</small>
+			</div>
+		</div>
+	</div>
+	<div class="card p-3 my-3">
+		<h4>Helper de Imagen para Ticket</h4>
+		<div class="row">
+			<div class="col-12 col-md-4 mb-3">
+				<label class="form-label">Ancho de imagen (px)</label>
+				<input type="number" name="image_width" class="form-control" [(ngModel)]="ticket.image_width" min="8" max="384" step="8" placeholder="128">
+				<small class="text-muted">Debe ser multiplo de 8. Default: 128px.</small>
+			</div>
+			<div class="col-12 col-md-8">
+				<label class="form-label">Seleccionar imagen (se redimensiona, blanco y negro)</label>
+				<input type="file" name="ticket_image" class="form-control" accept="image/*" (change)="onImageSelected($event)" #imageInput>
+			</div>
+		</div>
+		<canvas #resizeCanvas style="display: none;"></canvas>
+	</div>
+	<div class="card p-3 my-3">
+		<h4>Encabezado y Pie</h4>
+		<div class="row">
+			<div class="col-12 col-md-6">
+				<label class="form-label">Encabezado (Header)</label>
+				<textarea name="header" class="form-control" [(ngModel)]="ticket.header" rows="3" placeholder="Texto que aparece al inicio del ticket"></textarea>
+			</div>
+			<div class="col-12 col-md-6">
+				<label class="form-label">Pie (Footer)</label>
+				<textarea name="footer" class="form-control" [(ngModel)]="ticket.footer" rows="3" placeholder="Texto que aparece al final del ticket"></textarea>
+			</div>
+		</div>
+		<div class="row mt-3">
+			<div class="col-12">
+				<div class="d-flex justify-content-between align-items-center mb-1">
+					<label class="form-label mb-0">Texto venta a credito</label>
+					<button type="button" class="btn btn-sm btn-outline-primary" (click)="useDefaultCreditText()">Usar texto de pagaré</button>
+				</div>
+				<textarea name="credit_sale_text" class="form-control" [(ngModel)]="ticket.credit_sale_text" rows="3" [placeholder]="credit_text_placeholder"></textarea>
+				<small class="text-muted d-block mt-1">{{ credit_text_hint }}</small>
+			</div>
+		</div>
+	</div>
+	<div class="card p-3 my-3">
+		<h4>Encabezados y pies por tipo de ticket</h4>
+		<small class="text-muted d-block mb-3">{{ branding_hint }}</small>
+		@for (field of branding_fields; track field.header) {
+			<div class="row">
+				<div class="col-12 col-md-6 mb-3">
+					<label class="form-label">{{ field.label }} - Encabezado</label>
+					<textarea [name]="field.header" class="form-control" [(ngModel)]="ticket[field.header]" rows="2" placeholder="Vacío = nada"></textarea>
+				</div>
+				<div class="col-12 col-md-6 mb-3">
+					<label class="form-label">{{ field.label }} - Pie</label>
+					<textarea [name]="field.footer" class="form-control" [(ngModel)]="ticket[field.footer]" rows="2" placeholder="Vacío = nada"></textarea>
+				</div>
+			</div>
+		}
+	</div>
+	<div class="card p-3 my-3">
+		<h4>Configuracion de Articulos</h4>
+		<div class="row">
+			<div class="col-12 col-md-4 mb-3">
+				<label class="form-label">Nombre del articulo</label>
+				<select name="item_name_display" class="form-control" [(ngModel)]="ticket.item_name_display">
+					@for (opt of name_display_options; track opt.value) {
+						<option [value]="opt.value">{{ opt.label }}</option>
+					}
+				</select>
+			</div>
+			<div class="col-12 col-md-4 mb-3">
+				<label class="form-label">Cantidad (Columna 1)</label>
+				<select name="item_qty1_display" class="form-control" [(ngModel)]="ticket.item_qty1_display">
+					@for (opt of display_options; track opt.value) {
+						<option [value]="opt.value">{{ opt.label }}</option>
+					}
+				</select>
+			</div>
+			<div class="col-12 col-md-4 mb-3">
+				<label class="form-label">Cantidad (Columna 2)</label>
+				<select name="item_qty2_display" class="form-control" [(ngModel)]="ticket.item_qty2_display">
+					@for (opt of display_options; track opt.value) {
+						<option [value]="opt.value">{{ opt.label }}</option>
+					}
+				</select>
+			</div>
+		</div>
+		<div class="row">
+			<div class="col-12 col-md-4 mb-3">
+				<label class="form-label">Precio unitario</label>
+				<select name="item_price_display" class="form-control" [(ngModel)]="ticket.item_price_display">
+					@for (opt of display_options; track opt.value) {
+						<option [value]="opt.value">{{ opt.label }}</option>
+					}
+				</select>
+			</div>
+			<div class="col-12 col-md-4 mb-3">
+				<label class="form-label">Cantidad x Precio</label>
+				<select name="item_qty_times_price_display" class="form-control" [(ngModel)]="ticket.item_qty_times_price_display">
+					@for (opt of display_options; track opt.value) {
+						<option [value]="opt.value">{{ opt.label }}</option>
+					}
+				</select>
+			</div>
+			<div class="col-12 col-md-4 mb-3">
+				<label class="form-label">Subtotal</label>
+				<select name="item_subtotal_display" class="form-control" [(ngModel)]="ticket.item_subtotal_display">
+					@for (opt of display_options; track opt.value) {
+						<option [value]="opt.value">{{ opt.label }}</option>
+					}
+				</select>
+			</div>
+		</div>
+		<div class="row">
+			<div class="col-12 col-md-4 mb-3">
+				<label class="form-label">Total del articulo</label>
+				<select name="item_total_display" class="form-control" [(ngModel)]="ticket.item_total_display">
+					@for (opt of display_options; track opt.value) {
+						<option [value]="opt.value">{{ opt.label }}</option>
+					}
+				</select>
+			</div>
+			<div class="col-12 col-md-4 mb-3">
+				<label class="form-label">Signo de moneda ($)</label>
+				<select name="item_money_sign_display" class="form-control" [(ngModel)]="ticket.item_money_sign_display">
+					@for (opt of display_options; track opt.value) {
+						<option [value]="opt.value">{{ opt.label }}</option>
+					}
+				</select>
+			</div>
+			<div class="col-12 col-md-4 mb-3">
+				<label class="form-label">Nota del articulo</label>
+				<select name="item_note_display" class="form-control" [(ngModel)]="ticket.item_note_display">
+					<option value="NEVER">Nunca</option>
+					<option value="ALWAYS">Siempre</option>
+				</select>
+			</div>
+		</div>
+	</div>
+	<div class="card p-3 my-3">
+		<h4>Configuracion de Opciones/Excepciones</h4>
+		<div class="row">
+			<div class="col-12 col-md-4 mb-3">
+				<label class="form-label">Mostrar fila de opciones</label>
+				<select name="option_row_display" class="form-control" [(ngModel)]="ticket.option_row_display">
+					@for (opt of display_options; track opt.value) {
+						<option [value]="opt.value">{{ opt.label }}</option>
+					}
+				</select>
+			</div>
+			<div class="col-12 col-md-4 mb-3">
+				<label class="form-label">Mostrar articulo de opcion</label>
+				<select name="option_item_display" class="form-control" [(ngModel)]="ticket.option_item_display">
+					@for (opt of display_options; track opt.value) {
+						<option [value]="opt.value">{{ opt.label }}</option>
+					}
+				</select>
+			</div>
+			<div class="col-12 col-md-4 mb-3">
+				<label class="form-label">Precio de opcion</label>
+				<select name="option_price_display" class="form-control" [(ngModel)]="ticket.option_price_display">
+					@for (opt of display_options; track opt.value) {
+						<option [value]="opt.value">{{ opt.label }}</option>
+					}
+				</select>
+			</div>
+		</div>
+		<div class="row">
+			<div class="col-12 col-md-4 mb-3">
+				<label class="form-label">Cantidad por articulo</label>
+				<select name="option_qty_by_item" class="form-control" [(ngModel)]="ticket.option_qty_by_item">
+					@for (opt of display_options; track opt.value) {
+						<option [value]="opt.value">{{ opt.label }}</option>
+					}
+				</select>
+			</div>
+			<div class="col-12 col-md-4 mb-3">
+				<label class="form-label">Total de cantidad</label>
+				<select name="option_total_qty" class="form-control" [(ngModel)]="ticket.option_total_qty">
+					@for (opt of display_options; track opt.value) {
+						<option [value]="opt.value">{{ opt.label }}</option>
+					}
+				</select>
+			</div>
+			<div class="col-12 col-md-4 mb-3">
+				<label class="form-label">Total cantidad x precio</label>
+				<select name="option_total_qty_times_price" class="form-control" [(ngModel)]="ticket.option_total_qty_times_price">
+					@for (opt of display_options; track opt.value) {
+						<option [value]="opt.value">{{ opt.label }}</option>
+					}
+				</select>
+			</div>
+		</div>
+		<div class="row">
+			<div class="col-12 col-md-4 mb-3">
+				<label class="form-label">Excepciones</label>
+				<select name="exceptions_display" class="form-control" [(ngModel)]="ticket.exceptions_display">
+					<option value="NEVER">Nunca</option>
+					<option value="ONLY_IF_PRESENT">Solo si hay excepciones</option>
+				</select>
+			</div>
+		</div>
+	</div>
+	<div class="card p-3 my-3">
+		<h4>Configuracion de Orden</h4>
+		<div class="row">
+			<div class="col-12 col-md-4">
+				<label class="form-label">Nota de la orden</label>
+				<select name="order_note_display" class="form-control" [(ngModel)]="ticket.order_note_display">
+					<option value="NEVER">Nunca</option>
+					<option value="ALWAYS">Siempre</option>
+				</select>
+			</div>
+		</div>
+		<div class="text-end mt-3">
+			<button type="button" class="btn btn-primary btn-lg" (click)="save()" [disabled]="is_loading">Guardar Configuracion</button>
+		</div>
+	</div>
+	<div class="d-flex justify-content-end mt-3">
+		<button type="button" class="btn btn-secondary" (click)="location.back()">Cancelar</button>
+	</div>
+</div>
