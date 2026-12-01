@@ -1,0 +1,23 @@
+<div class="container-fluid">
+<h1 class="my-3">Editar Tipos de Cambio</h1>
+<app-loading [is_loading]="is_loading"></app-loading>
+<div class="card p-3">
+<div class="table-responsive">
+<table class="table">
+<tbody>
+@for (store_currency of store_currency_array; track store_currency.store.id) {
+<tr>
+<th class="border min-width-150">{{store_currency.store.name}}</th>
+@for (rate of store_currency.currency_rate; track rate.currency_id) {
+<td class="input-group">
+<input type="number" [name]="'exchange_rate_' + rate.currency_id + '_' + store_currency.store.id" [(ngModel)]="rate.rate" (ngModelChange)="updateCurrencyRate(rate.currency_id, rate.id, $event, store_currency.store.id)" class="form-control" min="0.01" step="any">
+<span class="input-group-text">{{rate.currency_id | uppercase}}</span>
+</td>
+}
+</tr>
+}
+</tbody>
+</table>
+</div>
+</div>
+</div>

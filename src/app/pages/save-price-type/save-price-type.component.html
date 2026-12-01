@@ -1,0 +1,103 @@
+<div class="container-fluid">
+<div class="row my-3 align-items-center">
+<div class="col">
+<h1 class="my-3">{{title}}</h1>
+</div>
+</div>
+<app-loading [is_loading]="is_loading"></app-loading>
+<div class="card p-3 mb-3">
+<form (ngSubmit)="save()" ngNativeValidate>
+<div class="row p-3">
+<div class="col-6 col-md-4">
+<label>Nombre</label>
+<input type="text" name="name" [(ngModel)]="price_type.name" class="form-control" required>
+</div>
+<div class="col-6 col-md-4">
+<label>Prioridad</label>
+<input type="number" name="sort_priority" [(ngModel)]="price_type.sort_priority" class="form-control">
+</div>
+<div class="col-6 col-md-4">
+<label>Modelo</label>
+<select name="model" [(ngModel)]="price_type.model" class="form-control">
+<option value="AMOUNT">Cantidad</option>
+<option value="PERCENT">Porcentaje de referencia</option>
+</select>
+</div>
+<div class="col-6 col-md-4">
+<label>Modelos IVA</label>
+<select name="tax_model" [(ngModel)]="price_type.tax_model" class="form-control">
+<option value="TAX_INCLUDED">Iva Incluido</option>
+<option value="PLUS_TAX">Mas Iva</option>
+<option value="ALL">Todos</option>
+</select>
+</div>
+<div class="col-6 col-md-4">
+<label>Código Facturación</label>
+<select name="show_bill_code" [(ngModel)]="price_type.show_bill_code" class="form-control">
+<option value="YES">Mostrar</option>
+<option value="NO">Ocultar</option>
+</select>
+</div>
+<div class="col-6 col-md-4">
+<label>Tipo de cobro</label>
+<select name="type" [(ngModel)]="price_type.type" class="form-control">
+<option value="RETAIL">Menudeo</option>
+<option value="WHOLESALE">Mayoreo</option>
+</select>
+</div>
+@if (price_type.type == 'WHOLESALE') {
+<div class="col-6 col-md-4">
+<label>Tipo de mayoreo</label>
+<select name="wholesale_type" [(ngModel)]="price_type.wholesale_type" class="form-control">
+<option value="BY_ARTICLE">Por Artículo</option>
+<option value="BY_CATEGORY">Por Categoría</option>
+<option value="BY_TAG">Por tag</option>
+</select>
+</div>
+}
+@if (price_type.type == 'WHOLESALE') {
+<div class="col-6 col-md-4">
+<label>Cantidad Minima Mayoreo</label>
+<input type="number" name="wholesale_min_qty" [(ngModel)]="price_type.wholesale_min_qty" step="0.0001" [min]="0.0001" class="form-control" required>
+</div>
+}
+<div class="col-12 col-sm-6 col-md-4 form-group">
+<label>Color fondo barra</label>
+<input type="color" name="pv_bar_background_color" class="form-control" [(ngModel)]="price_type.pv_bar_background_color">
+</div>
+<div class="col-12 col-sm-6 col-md-4 form-group">
+<label>Color texto</label>
+<input type="color" name="pv_bar_text_color" class="form-control" [(ngModel)]="price_type.pv_bar_text_color">
+</div>
+<div class="col-12 col-sm-6 col-md-4 form-group">
+<label>Color texto total</label>
+<input type="color" name="pv_bar_total_color" class="form-control" [(ngModel)]="price_type.pv_bar_total_color">
+</div>
+<div class="col-12 col-sm-6 col-md-4 form-group">
+<label>Tags</label>
+<div>
+@for (tag of price_type.json_tags; track tag) {
+<span class="badge bg-secondary mx-1">{{tag}}</span>
+}
+</div>
+<input name="the_tags" #the_tags class="form-control">
+<button type="button" class="btn btn-primary" (click)="addTag(the_tags.value); the_tags.value = ''">Agregar Tag</button>
+</div>
+<div class="col-12 col-sm-6 col-md-4 form-group">
+<label>Mensualidades</label>
+<input type="number" name="installments" class="form-control" [(ngModel)]="price_type.installments">
+</div>
+</div>
+<div class="text-end">
+@if (price_type.tax_model != 'ALL') {
+<button type="button" [disabled]="is_loading" class="btn btn-primary" (click)="confirmSave()">Guardar</button>
+} @else {
+<button type="submit" [disabled]="is_loading" class="btn btn-primary">Guardar</button>
+}
+</div>
+</form>
+</div>
+<div class="d-flex justify-content-end">
+<a class="btn btn-secondary" [routerLink]="['/list-price-type']">Cancelar</a>
+</div>
+</div>

@@ -1,0 +1,78 @@
+<div class="container-fluid">
+<div class="row align-items-center">
+<div class="col-8">
+<h1 class="my-3">Log de precios</h1>
+</div>
+</div>
+<div class="card p-3 mb-3">
+<form (ngSubmit)="search(price_log_search)">
+<div class="row">
+<div class="col-6 col-md-3 form-group">
+<label>Tipo de consumo</label>
+<input type="number" name="price_type_id" [(ngModel)]="price_log_search.eq.price_type_id" class="form-control">
+</div>
+<div class="col-6 col-md-3 form-group">
+<label>Lista de Precio</label>
+<select name="price_list_id" [(ngModel)]="price_log_search.eq.price_list_id" class="form-control">
+<option [ngValue]="null">Todos</option>
+@for (price_list of price_list_array; track price_list.id) {
+<option [ngValue]="price_list.id">{{price_list.name | titlecase}}</option>
+}
+</select>
+</div>
+<div class="col-6 col-md-3 form-group">
+<label>Usuario</label>
+<select name="created_by_user_id" [(ngModel)]="price_log_search.eq.created_by_user_id" class="form-control">
+<option [ngValue]="null">Todos</option>
+@for (user of user_array; track user.id) {
+<option [ngValue]="user.id">{{user.name | titlecase}}@if (user.show_username) { ({{user.username}}) }</option>
+}
+</select>
+</div>
+<div class="col-6 col-md-3 d-flex align-items-end">
+<button type="submit" class="btn btn-primary w-100">Buscar</button>
+</div>
+</div>
+</form>
+</div>
+<app-loading [is_loading]="is_loading"></app-loading>
+<div class="card p-3">
+<div class="table-responsive">
+<table class="table table-sm table-nowrap mb-0">
+<thead class="thead-light">
+<tr>
+<th>Id</th>
+<th>Artículo</th>
+<th>Tipo de consumo</th>
+<th>Lista de precio</th>
+<th>Precio anterior</th>
+<th>Nuevo Precio</th>
+<th>Usuario</th>
+<th>Fecha</th>
+</tr>
+</thead>
+<tbody>
+@for (price_log of price_log_array; track price_log.price_log.id) {
+<tr>
+<td>{{price_log.price_log.id}}</td>
+<td>@if (price_log.category) { {{price_log.category.name}} }{{price_log.item.name}}</td>
+<td>{{price_log.price_type.name}}</td>
+<td>{{price_log.price_list.name}}</td>
+<td>{{price_log.price_log.old_price | currency:'$'}} {{price_log.price_log.old_tax_included == 'NO' ? 'Mas IVA' : 'IVA incluido'}}</td>
+<td>{{price_log.price_log.new_price | currency:'$'}} {{price_log.price_log.tax_included == 'NO' ? 'Mas IVA' : 'IVA incluido'}}</td>
+<td>{{price_log.user?.name | titlecase}}</td>
+<td>{{price_log.price_log.created | shortDate: 'relative'}}</td>
+</tr>
+} @empty {
+<tr>
+<td colspan="8">
+<div class="alert alert-light m-3" role="alert">No se encontraron elementos</div>
+</td>
+</tr>
+}
+</tbody>
+</table>
+</div>
+</div>
+<app-pagination [path]="'/list-price-log'" [pages]="pages" [total_pages]="total_pages" [current_page]="current_page"></app-pagination>
+</div>
