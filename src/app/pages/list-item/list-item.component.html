@@ -1,0 +1,265 @@
+<div class="container-fluid">
+<div class="my-3">
+<div class="row align-items-end">
+<div class="col">
+<h1 class="text-capitalize">
+Artículos {{category ? 'De:' : ''}}
+@if (category) {
+<b>{{category.name | titlecase}}</b>
+}
+</h1>
+</div>
+<div class="col-auto">
+<a class="me-1 btn btn-secondary" [routerLink]="['/list-item-store']">Filtro por sucursal</a>
+<a class="me-1 btn btn-secondary" [routerLink]="['/list-item-online']">Filtro App</a>
+<button type="button" class="me-1 btn btn-secondary" (click)="exportFile()">Exportar</button>
+@if (rest.user_permission.add_items) {
+<a class="btn btn-secondary" [routerLink]="['/add-item']">Agregar</a>
+}
+</div>
+</div>
+</div>
+@if (item_search.eq.category_id == null) {
+<div class="card p-3">
+<div class="row">
+<div class="col-10 form-group">
+<label class="">Nombre</label>
+<input type="text" name="name" (input)="onSearch($event)" class="form-control" autocomplete="off">
+</div>
+<div class="col-2">
+<label>&nbsp;</label>
+<div>
+<button type="button" class="w-100 btn btn-primary" (click)="custom_search(item_search)">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" width="1.3em" height="1.3em" preserveAspectRatio="xMidYMid meet" viewBox="0 0 512 512"><path d="M505 442.7L405.3 343c-4.5-4.5-10.6-7-17-7H372c27.6-35.3 44-79.7 44-128C416 93.1 322.9 0 208 0S0 93.1 0 208s93.1 208 208 208c48.3 0 92.7-16.4 128-44v16.3c0 6.4 2.5 12.5 7 17l99.7 99.7c9.4 9.4 24.6 9.4 33.9 0l28.3-28.3c9.4-9.4 9.4-24.6.1-34zM208 336c-70.7 0-128-57.2-128-128c0-70.7 57.2-128 128-128c70.7 0 128 57.2 128 128c0 70.7-57.2 128-128 128z" fill="currentColor"/></svg>
+<span class="d-none d-md-inline">Buscar</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+}
+<app-pagination [path]="'/list-item'" [pages]="pages" [total_pages]="total_pages" [current_page]="current_page"></app-pagination>
+<div class="card p-3 mt-3">
+<app-loading [is_loading]="is_loading"></app-loading>
+<div class="d-none d-lg-flex row py-1 border-bottom fw-bold">
+<div class="col-sm-6 col-lg-3 pe-0 text-start pointer" (click)="sort('name', item_search)">Artículo</div>
+<div class="col-lg-1 px-0 pointer" (click)="sort('code', item_search)">Código</div>
+<div class="col-lg-2 px-0 pointer" (click)="sort('updated', item_search)">Actualizado</div>
+<div class="col-lg-1 px-0 pointer" (click)="sort('created', item_search)">Alta</div>
+<div class="col-12 col-sm-6 col-lg-4 text-end px-0">Acciones</div>
+</div>
+@for (item_info of item_info_array; track item_info.item.id) {
+<div class="c-row border-bottom align-items-center">
+<div class="col-12 col-lg-3 pe-0 text-start">
+@if (item_info.item.image_id || item_info?.category?.image_id) {
+<div class="d-inline-block ratio ratio-1x1" [style]="{'background-image':'url('+rest.getImagePath(item_info.item.image_id,item_info?.category?.image_id)+')','background-size':'contain',width:'40px','vertical-align':'middle','background-repeat':'no-repeat','background-position':'center center'}" (click)="showImage(item_info)">
+<img src="/assets/2px_transparent.png" width=40 height="40">
+</div>
+}
+<a [routerLink]="['/edit-item',item_info.item.id]">
+@if (!(item_info.item.image_id || item_info?.category?.image_id)) {
+<span>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" width="40px" height="40px" preserveAspectRatio="xMidYMid meet" viewBox="0 0 24 24"><g fill="none"><path d="M13.409 2.512a3.75 3.75 0 0 0-2.818 0l-2.19.888l9.592 3.73l3.374-1.303a1.747 1.747 0 0 0-.46-.275l-7.498-3.04zM22 7.19l-9.25 3.574v10.923c.224-.045.444-.112.659-.199l7.498-3.04A1.75 1.75 0 0 0 22 16.826V7.19zM11.25 21.687V10.764L2 7.19v9.636a1.75 1.75 0 0 0 1.093 1.622l7.498 3.04c.215.087.435.154.659.2zM2.633 5.827L12 9.446l3.917-1.514l-9.543-3.71l-3.281 1.33c-.17.069-.324.162-.46.275z" fill="currentColor"/></g></svg>
+</span>
+}
+@if (item_info.category) {
+<span>{{item_info.category.name | titlecase }} - </span>
+}
+{{item_info.item.name}}
+</a>
+</div>
+<div class="col-12 col-sm-5 col-lg-1 col-md-3">{{item_info.item.code}}</div>
+<div class="d-none d-md-block col-lg-2 col-md-3 px-0">
+<abbr title="{{item_info.item.updated | date: 'MMM d, y hh:mm a' }}">{{item_info.item.updated | date: 'MMM d, y' }}</abbr>
+</div>
+<div class="d-none d-lg-block col-lg-1 px-0">
+<abbr title="{{item_info.item.created | date: 'MMM d, y hh:mm a' }}">{{item_info.item.created | date: 'MMM d, y' }}</abbr>
+</div>
+<div class="col-12 mt-1 mt-sm-0 col-sm-7 col-md-6 col-lg-5 text-end">
+@if (item_info.item.code) {
+<button type="button" class="btn btn-primary mt-1 me-1 c-parent" (click)="showPrintCodes(item_info)">
+<svg xmlns="http://www.w3.org/2000/svg" width="1.3em" height="1.3em" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" d="M2 3v10m.5-10v10m-1-10v10m3-10v10m6-10v10M9 3v10m1-10v10m4.5-10v10m-2-10v10M7 3v10" stroke-width="1"/></svg>
+<span class="c-d-none c-d-xl-inline">Codigos</span>
+</button>
+}
+@if (rest.user_permission.add_items) {
+<button type="button" class="btn btn-primary mt-1 me-1 c-parent" (click)="showCopyItem(item_info)">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" width="1.3em" height="1.3em" preserveAspectRatio="xMidYMid meet" viewBox="0 0 512 512"><path d="M408 480H184a72 72 0 0 1-72-72V184a72 72 0 0 1 72-72h224a72 72 0 0 1 72 72v224a72 72 0 0 1-72 72z" fill="currentColor"/><path d="M160 80h235.88A72.12 72.12 0 0 0 328 32H104a72 72 0 0 0-72 72v224a72.12 72.12 0 0 0 48 67.88V160a80 80 0 0 1 80-80z" fill="currentColor"/></svg>
+<span class="c-d-none c-d-xl-inline">Copiar</span>
+</button>
+}
+@if (rest.user_permission.add_stock && item_info.item.has_serial_number == 'NO' && item_info.item.for_reservation != 'YES') {
+<a class="btn btn-primary mt-1 me-1 c-parent" [routerLink]="['/adjust-stock',item_info.item.id]">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" width="1.3em" height="1.3em" preserveAspectRatio="xMidYMid meet" viewBox="0 0 24 24"><g fill="none"><path d="M13.409 2.512a3.75 3.75 0 0 0-2.818 0l-2.19.888l9.592 3.73l3.374-1.303a1.747 1.747 0 0 0-.46-.275l-7.498-3.04zM22 7.19l-9.25 3.574v10.923c.224-.045.444-.112.659-.199l7.498-3.04A1.75 1.75 0 0 0 22 16.826V7.19zM11.25 21.687V10.764L2 7.19v9.636a1.75 1.75 0 0 0 1.093 1.622l7.498 3.04c.215.087.435.154.659.2zM2.633 5.827L12 9.446l3.917-1.514l-9.543-3.71l-3.281 1.33c-.17.069-.324.162-.46.275z" fill="currentColor"/></g></svg>
+<span class="c-d-none c-d-xl-inline">Inventario</span>
+</a>
+}
+@if (item_info.item.has_serial_number == 'YES') {
+<a class="btn btn-primary mt-1 me-1 c-parent" [routerLink]="['/serial',item_info.item.id]">
+<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 512 512"><path fill="currentColor" d="M419.13 96H419l-35.05.33L128 96h-.16l-36.74.33C66.93 96.38 48 116.07 48 141.2v230.27c0 25.15 19 44.86 43.2 44.86h.15l36.71-.33l255.92.33h.17l35.07-.33A44.91 44.91 0 0 0 464 371.13V140.87A44.92 44.92 0 0 0 419.13 96ZM144 320a16 16 0 0 1-32 0V192a16 16 0 0 1 32 0Zm64 32a16 16 0 0 1-32 0V160a16 16 0 0 1 32 0Zm64-16a16 16 0 0 1-32 0V176a16 16 0 0 1 32 0Zm64 16a16 16 0 0 1-32 0V160a16 16 0 0 1 32 0Zm64-32a16 16 0 0 1-32 0V192a16 16 0 0 1 32 0Z"/></svg>
+<span class="d-none c-d-xl-inline">#Series</span>
+</a>
+}
+@if (item_info.item.on_sale == 'YES') {
+<a class="btn btn-primary mt-1 me-1 c-parent" [routerLink]="['/edit-prices',item_info.item.id]">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" width="1.3em" height="1.3em" preserveAspectRatio="xMidYMid meet" viewBox="0 0 256 256"><path d="M128 24a104 104 0 1 0 104 104A104.118 104.118 0 0 0 128 24zm12 152h-4v8a8 8 0 0 1-16 0v-8h-16a8 8 0 0 1 0-16h36a12 12 0 0 0 0-24h-24a28 28 0 0 1 0-56h4v-8a8 8 0 0 1 16 0v8h16a8 8 0 0 1 0 16h-36a12 12 0 0 0 0 24h24a28 28 0 0 1 0 56z" fill="currentColor"/></svg>
+<span class="c-d-none c-d-xl-inline">Precios</span>
+</a>
+}
+@if (rest.user_permission.add_items) {
+<button type="button" class="btn btn-primary mt-1" (click)="showConfirmDelete(item_info)">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" width="1em" height="1em" preserveAspectRatio="xMidYMid meet" viewBox="0 0 24 24"><g fill="none"><path d="M21.5 6a1 1 0 0 1-.883.993L20.5 7h-.845l-1.231 12.52A2.75 2.75 0 0 1 15.687 22H8.313a2.75 2.75 0 0 1-2.737-2.48L4.345 7H3.5a1 1 0 0 1 0-2h5a3.5 3.5 0 1 1 7 0h5a1 1 0 0 1 1 1zm-7.25 3.25a.75.75 0 0 0-.743.648L13.5 10v7l.007.102a.75.75 0 0 0 1.486 0L15 17v-7l-.007-.102a.75.75 0 0 0-.743-.648zm-4.5 0a.75.75 0 0 0-.743.648L9 10v7l.007.102a.75.75 0 0 0 1.486 0L10.5 17v-7l-.007-.102a.75.75 0 0 0-.743-.648zM12 3.5A1.5 1.5 0 0 0 10.5 5h3A1.5 1.5 0 0 0 12 3.5z" fill="currentColor"/></g></svg>
+<span class="c-d-none c-d-xl-inline">Eliminar</span>
+</button>
+}
+</div>
+</div>
+}
+@if (item_info_array.length == 0 && !is_loading) {
+<div class="alert alert-light m-3" role="alert">No se encontraron elementos</div>
+}
+</div>
+<app-pagination [path]="'/list-item'" [pages]="pages" [total_pages]="total_pages" [current_page]="current_page"></app-pagination>
+</div>
+<app-modal [(show)]="show_copy_item">
+<div class="p-3">
+<form (ngSubmit)="copyItem()" #copyItemForm="ngForm">
+<h2>Copiar Producto</h2>
+<div class="row">
+<div class="col-12 col-6 form-group">
+<label>Nombre</label>
+<input type="text" name="new_item_name" class="form-control" [(ngModel)]="new_item_name" autocomplete="off" required>
+</div>
+</div>
+<div class="row mt-3">
+<div class="col-6">
+<button type="button" class="btn btn-secondary w-100" (click)="show_copy_item = false">Cancelar</button>
+</div>
+<div class="col-6">
+<button type="submit" class="btn btn-primary w-100" [disabled]="is_loading || !copyItemForm.form.valid">Copiar</button>
+</div>
+</div>
+</form>
+</div>
+</app-modal>
+<app-modal [(show)]="show_image">
+<div class="selected_category">
+@if (selected_item) {
+<div class="d-inline-block ratio ratio-1x1" [ngStyle]="{'background-image':'url('+rest.getImagePath(selected_item.item.image_id,selected_item.category?.image_id)+')','background-size':'contain','width':'100%','max-width':'500px','vertical-align':'middle','background-repeat':'no-repeat','background-position':'center center'}">
+<img src="/assets/2px_transparent.png" width=40 height="40">
+</div>
+}
+</div>
+</app-modal>
+<app-modal [(show)]="show_print_codes">
+<div class="py-3 px-1 px-md-3">
+<h2>Imprimir códigos</h2>
+<div class="row">
+<div class="col-12 py-1">
+<label>Formato</label>
+<select name="format" [(ngModel)]="format" class="form-control">
+<option value="CODE128">Código 128</option>
+<option value="CODE39">Código 39</option>
+<option value="EAN8">EAN 8</option>
+<option value="EAN13">EAN 13</option>
+<option value="UPCA">UPC A</option>
+<option value="ITF">ITF</option>
+<option value="ITF-14">ITF-14</option>
+<option value="farmacode">farmacode</option>
+<option value="codabar">farmacode</option>
+<option value="QR">Código QR</option>
+</select>
+</div>
+<div class="col-12 col-md-6 py-1">
+<label>Cantidad de códigos por hoja</label>
+<select name="printFormat" [(ngModel)]="print_format" class="form-control">
+<option value="single">Individual</option>
+<option value="multiple">Múltiples</option>
+</select>
+</div>
+<div class="col-12 col-md-6 py-1">
+<label>Cantidad de códigos a generar</label>
+<input type="number" step="1" min="1" name="quantity" class="form-control" [(ngModel)]="code_quantity" (ngModelChange)="onCodeQuantityChange($event)" placeholder="1">
+</div>
+<div class="col-12 col-md-6 py-1">
+<label>Alto de la imagen en px</label>
+<input type="number" step="1" name="height" class="form-control" [(ngModel)]="height" placeholder="236">
+</div>
+@if (format !== 'QR') {
+<div class="col-12 col-md-6 py-1">
+<label>Ancho de cada línea en px</label>
+<input type="number" step="1" name="width" class="form-control" [(ngModel)]="width" placeholder="2">
+</div>
+}
+@if (format === 'QR') {
+<div class="col-12 col-md-6 py-1">
+<label>Modo</label>
+<select name="qrOptions" [(ngModel)]="qr_options" class="form-control">
+<option value="fast">Rápido</option>
+<option value="secure">Seguro</option>
+</select>
+</div>
+}
+@if (format !== 'QR') {
+<div class="col-12 py-1">
+<div class="form-check">
+<input class="form-check-input" type="checkbox" id="show_item_name" name="show_item_name" [(ngModel)]="show_item_name" (ngModelChange)="updateCodeText()">
+<label class="form-check-label" for="show_item_name">Mostrar nombre del artículo</label>
+</div>
+<div class="form-check">
+<input class="form-check-input" type="checkbox" id="show_item_price" name="show_item_price" [(ngModel)]="show_item_price" (ngModelChange)="updateCodeText()">
+<label class="form-check-label" for="show_item_price">Mostrar precio</label>
+</div>
+</div>
+}
+@if (format !== 'QR' && show_item_price) {
+<div class="col-12 py-1">
+<label>Precio a imprimir</label>
+@if (loading_code_prices) {
+<div class="text-muted">Cargando precios…</div>
+}
+@if (!loading_code_prices && code_price_options.length) {
+<select name="selected_price" [(ngModel)]="selected_price_id" (ngModelChange)="updateCodeText()" class="form-control">
+@for (price_option of code_price_options; track price_option.price_id) {
+<option [ngValue]="price_option.price_id">{{price_option.price_list_name}} - {{price_option.price_type_name}}: {{price_option.amount | currency: (price_option.currency_id || 'USD')}}</option>
+}
+</select>
+}
+@if (!loading_code_prices && !code_price_options.length) {
+<div class="text-danger">Este artículo no tiene precios registrados.</div>
+}
+</div>
+}
+@if (format !== 'QR' && code_text) {
+<div class="col-12 col-md-6 py-1">
+<label>Tamaño de letra del texto en px</label>
+<input type="number" step="1" min="6" name="codeFontSize" class="form-control" [(ngModel)]="code_font_size" placeholder="12">
+<small class="text-muted">Arriba de 12 la etiqueta se ensancha y caben menos por hoja.</small>
+</div>
+}
+@if (format !== 'QR') {
+<div class="col-12 py-1">
+<small class="text-muted">Debajo del código se imprimirá: <b>{{ code_text || selected_item?.item?.code }}</b></small>
+</div>
+}
+<div class="col-12 col-md-6 py-1">
+<button type="button" (click)="generateCodes()" class="btn btn-primary" [disabled]="+height < 50">Generar Códigos</button>
+</div>
+</div>
+</div>
+</app-modal>
+<form action="https://bars.integranet.xyz/index.php" method="POST" name="form_barcodes" id="form_barcodes" ngNoForm>
+@for (item of code_array; track $index) {
+<input type="hidden" name="codes[{{$index}}][value]" [value]="selected_item?.item?.code || ''">
+<input type="hidden" name="codes[{{$index}}][format]" [value]="format">
+<input type="hidden" name="codes[{{$index}}][width]" [value]="width + 'px'">
+<input type="hidden" name="codes[{{$index}}][height]" [value]="height + 'px'">
+<input type="hidden" name="codes[{{$index}}][diplayValue]" value="true">
+<input type="hidden" name="codes[{{$index}}][errorCorrectionLevel]" [value]="qr_options === 'secure' ? 'Q' : 'L'">
+<input type="hidden" name="codes[{{$index}}][printFormat]" [value]="print_format">
+@if (code_text) {
+<input type="hidden" name="codes[{{$index}}][text]" [value]="code_text">
+<input type="hidden" name="codes[{{$index}}][fontSize]" [value]="code_font_size">
+}
+}
+</form>

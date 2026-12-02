@@ -107,6 +107,7 @@ export * from './RestModels/Production_Area_Item';
 export * from './RestModels/Production_Area';
 export * from './RestModels/Production';
 export * from './RestModels/Production_User';
+export * from './RestModels/Producto_Servicio_Sat';
 export * from './RestModels/Product';
 export * from './RestModels/Profile';
 export * from './RestModels/Purchase_Detail';

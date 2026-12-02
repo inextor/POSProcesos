@@ -118,8 +118,20 @@ dialog::backdrop
 	}
 }
 
-/* Bootstrap reboot underlines all anchors; the app design uses plain links */
-a
+/* Bootstrap reboot underlines all anchors; the app design uses plain links
+in the store theme color (same as legacy custom_theme.css) */
+a, a:visited
 {
+	color: var(--link-color);
 	text-decoration: none;
+}
+
+a:hover
+{
+	color: var(--link-color-hover);
+}
+
+.pointer
+{
+	cursor: pointer;
 }

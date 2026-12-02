@@ -1,5 +1,6 @@
 
 export interface Category{
+	available_online:'YES'|'NO';
 	background:string | null;
 	code:string | null;
 	created:Date;

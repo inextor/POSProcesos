@@ -1,0 +1,38 @@
+<div class="container-fluid">
+<div class="row align-items-end my-3">
+<div class="col">
+<h1 class="text-capitalize">Sucursales</h1>
+</div>
+<div class="col-auto">
+<a class="ml-2 btn btn-secondary lift" [routerLink]="['/add-store']">Agregar</a>
+</div>
+</div>
+<app-pagination [path]="'/list-store'" [pages]="pages" [total_pages]="total_pages" [current_page]="current_page"></app-pagination>
+<div class="card p-3 mt-3">
+<app-loading [is_loading]="is_loading"></app-loading>
+<div class="table-responsive">
+<table class="table table-striped w-100 mb-0">
+<thead>
+<tr>
+<th class="px-1 pointer" (click)="sort('name', store_search)">Nombre</th>
+<th class="px-1 d-none d-lg-table-cell text-end pointer" (click)="sort('updated', store_search)">Actualizado</th>
+</tr>
+</thead>
+<tbody>
+@for (store of store_array; track store.id) {
+<tr>
+<td>
+<a [routerLink]="['/edit-store', store.id]">{{(store.name || '') | titlecase}}</a>
+</td>
+<td class="px-1 d-none d-lg-table-cell text-end">{{store.updated | shortDate}}</td>
+</tr>
+}
+</tbody>
+</table>
+</div>
+@if (store_array.length == 0 && !is_loading) {
+<div class="alert alert-light m-3" role="alert">No se encontraron elementos</div>
+}
+</div>
+<app-pagination [path]="'/list-store'" [pages]="pages" [total_pages]="total_pages" [current_page]="current_page"></app-pagination>
+</div>

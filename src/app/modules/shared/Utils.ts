@@ -403,7 +403,7 @@ export class Utils
 			return '';
 
 		const monthNames = [
-			"Enero", "Feb", "Mar", "Apr", "May", "Jun",
+			"Ene", "Feb", "Mar", "Apr", "May", "Jun",
 			"Jul", "Ago", "Sep", "Oct", "Nov", "Dic"
 		];
 

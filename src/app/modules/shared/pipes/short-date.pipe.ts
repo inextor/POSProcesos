@@ -73,7 +73,7 @@ export class ShortDatePipe implements PipeTransform {
 			}
 		}
 
-		return Utils.getFullRelativeDateString( v );
+		return Utils.getRelativeDateString( v );
 	}
 // Example usage:
 }

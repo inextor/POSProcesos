@@ -32,7 +32,10 @@ export interface Store{
 	paypal_email?:string | null;
 	phone?:string | null;
 	pos_category_preferences?:'DEFAULT_BY_PRODUCT'|'HIDE_BY_DEFAULT'|'SHOW_BY_DEFAULT';
+	pos_online_preferences:'HIDE_BY_DEFAULT'|'SHOW_BY_DEFAULT';
 	price_list_id:number;
+	print_delay?:number;
+	print_mode?:'REDIRECT'|'NEW_WINDOW'|'POPUP';
 	print_receipt?:number | null;
 	print_receipt_copies:number;
 	printer_ticket_config:string | null;
@@ -45,6 +48,7 @@ export interface Store{
 	status:'ACTIVE'|'DISABLED';
 	suggested_tip:number;
 	tax_percent:number;
+	ticket_address_display:'SUCURSAL'|'DIRECCION_FISCAL';
 	ticket_footer_text?:string | null;
 	ticket_image_id?:number | null;
 	updated?:Date;

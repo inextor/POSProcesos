@@ -2,6 +2,7 @@ import { Category } from '../RestModels';
 
 export function category(): Category {
 	return {
+		available_online: 'YES',
 		background: 'transparent',
 		code: '',
 		created: new Date(),
