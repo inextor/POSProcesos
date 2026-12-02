@@ -46,6 +46,7 @@ import { transformation_output } from './Empties/Transformation_Output';
 import { transformation_info } from './Empties/Transformation_Info';
 import { commission_rule } from './Empties/Commission_Rule';
 import { storage_type } from './Empties/Storage_Type';
+import { table } from './Empties/Table';
 import { store_bank_account } from './Empties/Store_Bank_Account';
 import { transfer } from './Empties/Transfer';
 import { offer } from './Empties/Offer';
@@ -109,6 +110,7 @@ export class GetEmpty {
 	static transformation_output = transformation_output;
 	static transformation_info = transformation_info;
 	static storage_type = storage_type;
+	static table = table;
 	static commission_rule = commission_rule;
 	static store_bank_account = store_bank_account;
 	static transfer = transfer;
