@@ -65,6 +65,13 @@ export class ListItemComponent extends BaseComponent implements OnInit
 	code_font_size: string = '12';
 	code_text: string = '';
 
+	legacyUrl(path: string): string
+	{
+		const l = window.location;
+		const host = l.port === '4001' ? l.hostname + ':4200' : l.host;
+		return l.protocol + '//' + host + '/#' + path;
+	}
+
 	ngOnInit()
 	{
 		this.path = '/list-item';
