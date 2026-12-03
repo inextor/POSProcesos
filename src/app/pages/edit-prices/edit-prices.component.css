@@ -1,0 +1,80 @@
+/* En móvil la tabla de precios no cabe en una fila: la apilamos como tarjetas
+   para que el input de precio use todo el ancho y no se corte. */
+@media (max-width: 575.98px) {
+	.table,
+	.table tbody {
+		display: block;
+		width: 100%;
+	}
+
+	.table tr {
+		display: block;
+		border: 1px solid var(--bs-border-color, #dee2e6);
+		border-radius: .5rem;
+		padding: .5rem .75rem;
+		margin-bottom: .75rem;
+	}
+
+	/* Más aire al empezar un nuevo tipo de precio (la fila que trae el encabezado),
+	   para ver bien dónde se separa un grupo de otro. */
+	.table tr:has(> th) {
+		margin-top: 1.25rem;
+	}
+
+	.table tr:first-child {
+		margin-top: 0;
+	}
+
+	.table th,
+	.table td {
+		display: block;
+		width: 100%;
+		padding: .2rem 0;
+		text-align: left;
+	}
+
+	.table td {
+		border: 0;
+	}
+
+	/* Tipo de precio / lista (price_list.name): encabezado que separa cada grupo.
+	   Va destacado en negro porque los tipos de consumo se repiten en cada lista. */
+	.table th {
+		margin-bottom: .5rem;
+		padding: .45rem .6rem;
+		background: var(--bs-gray-200, #e9ecef);
+		border-radius: .375rem;
+		font-size: .95rem;
+		font-weight: 700;
+		letter-spacing: .03em;
+		text-transform: uppercase;
+		color: var(--bs-black, #000);
+	}
+
+	/* Tipo de consumo (price_types.name: Mostrador, Mayorista...): título de la tarjeta. */
+	.table td:first-of-type {
+		font-weight: 600;
+		margin-bottom: .15rem;
+	}
+
+	/* Input de precio a ancho completo, manteniendo el sufijo $ / % al lado */
+	.table td.input-group {
+		display: flex;
+		width: 100%;
+	}
+
+	.table td.input-group > .form-control {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+
+	/* Selects (IVA, moneda) a ancho completo */
+	.table td select.form-control {
+		width: 100%;
+	}
+
+	/* Ocultar la celda de cálculo cuando viene vacía (precios tipo AMOUNT) */
+	.table td:empty {
+		display: none;
+	}
+}

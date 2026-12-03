@@ -33,6 +33,7 @@ interface CodePriceOption
 })
 export class ListItemComponent extends BaseComponent implements OnInit
 {
+	external_base_url: string = this.rest.getExternalAppUrl();
 	rest_item_info: Rest<Item, ItemInfo> = this.rest.initRest<Item, ItemInfo>('item_info');
 	rest_price: RestSimple<Price> = this.rest.initRestSimple<Price>('price');
 	rest_price_list: RestSimple<Price_List> = this.rest.initRestSimple<Price_List>('price_list');

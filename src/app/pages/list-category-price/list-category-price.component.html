@@ -1,0 +1,80 @@
+<app-loading [is_loading]="is_loading"></app-loading>
+<div class="container-fluid">
+	<div class="row my-3 align-items-center">
+		<div class="col-8">
+			<h1 class="my-3">Editar Precios Categorias
+				@if (price_list) {
+					<span class="fw-bold">{{ price_list.name | uppercase }}</span>
+				}
+			</h1>
+		</div>
+		<div class="col-4 text-end">
+			@if (price_list) {
+				<a class="btn btn-secondary" [routerLink]="['/list-price', price_list.id]">Por Artículo</a>
+			}
+		</div>
+	</div>
+	<div class="card px-1 px-lg-3 py-3 my-3">
+		<div class="card-body">
+			<form (ngSubmit)="searchReport()">
+				<div class="row">
+					<div class="col-8 col-md-3 form-group">
+						<label>Nombre</label>
+						<input type="text" name="search" [ngModel]="category_info_search.lk.name" class="form-control" (input)="onSearch($event)">
+					</div>
+					<div class="col-4 col-md-2 form-group">
+						<label>&nbsp;</label>
+						<div>
+							<button type="submit" class="btn btn-primary">Buscar</button>
+						</div>
+					</div>
+				</div>
+			</form>
+		</div>
+	</div>
+	@if (price_list) {
+	<div class="card px-1 px-lg-3 py-3 my-3">
+		@for (category_info of category_info_array; track category_info.category.id) {
+			<div class="row border-bottom align-items-center py-3 py-md-1">
+				<div class="col-12 col-md-4 fw-bold fw-md-normal">
+					<div class="d-md-none">Artículo</div>
+					<span>
+						@if (category_info.category.image_id) {
+							<div class="d-inline-block ratio ratio-1x1" [style]="{ 'background-image': 'url(' + rest.getImagePath(category_info.category.image_id) + ')', 'background-size': 'contain', width: '40px', 'vertical-align': 'middle', 'background-repeat': 'no-repeat', 'background-position': 'center center' }">
+								<img src="/assets/2px_transparent.png" width="40" height="40">
+							</div>
+						}
+						<span>{{ category_info.category.name | titlecase }}</span>
+					</span>
+				</div>
+				<div class="col-12 col-md-8 col-lg-px-1">
+					<div class="w-100 d-flex justify-content-between flex-wrap">
+						@for (price_type of price_type_array; track price_type.id) {
+							<div class="mx-1 input-container">
+								<div class="row mx-0">
+									<div class="col-12 text-center">
+										<label class="d-block text-truncate">{{ price_type.name | uppercase }}</label>
+									</div>
+									<div class="col-5 px-0 mx-0">
+										<input type="number" [name]="price_list.id + '-' + category_info.category.id + '-' + price_type.id" class="form-control" [(ngModel)]="price_of[price_list.id + '-' + category_info.category.id + '-' + price_type.id]" (ngModelChange)="priceChange(price_list, category_info, price_type, $event)">
+									</div>
+									<div class="col-5 ps-1 pe-0 mx-0">
+										@if (price_type.tax_model == 'ALL') {
+											<select class="form-control" [(ngModel)]="model_of[price_list.id + '-' + category_info.category.id + '-' + price_type.id]" [name]="'model-' + price_list.id + '-' + category_info.category.id + '-' + price_type.id" (ngModelChange)="modelChange(price_list, category_info, price_type, $event)">
+												<option value="YES">Con Iva</option>
+												<option value="NO">Sin Iva</option>
+											</select>
+										} @else {
+											<span>{{ price_type.tax_display }}</span>
+										}
+									</div>
+								</div>
+							</div>
+						}
+					</div>
+				</div>
+			</div>
+		}
+	</div>
+	}
+</div>

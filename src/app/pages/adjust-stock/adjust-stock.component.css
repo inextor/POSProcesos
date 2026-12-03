@@ -1,0 +1,46 @@
+.store-batch-section {
+	border: 1px solid #dee2e6;
+	border-radius: 0.25rem;
+	padding: 1rem;
+	background-color: #fafafa;
+}
+
+.store-batch-header {
+	margin-bottom: 0.75rem;
+	padding-bottom: 0.5rem;
+	border-bottom: 1px solid #dee2e6;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+}
+
+.batch-table {
+	margin-bottom: 0.5rem;
+}
+
+.batch-table th {
+	background-color: #e9ecef;
+	font-size: 0.85rem;
+}
+
+.qty-input {
+	width: 100px;
+	text-align: center;
+}
+
+.no-batches-msg {
+	color: #6c757d;
+	font-style: italic;
+	font-size: 0.9rem;
+	padding: 0.5rem;
+}
+
+.new-batch-section {
+	padding-top: 0.5rem;
+}
+
+.new-batch-row {
+	background-color: #fff3cd;
+	padding: 0.5rem;
+	border-radius: 0.25rem;
+}

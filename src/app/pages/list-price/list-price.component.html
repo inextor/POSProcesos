@@ -1,0 +1,82 @@
+<app-loading [is_loading]="is_loading"></app-loading>
+<div class="container-fluid">
+	<div class="row my-3 align-items-center">
+		<div class="col-8">
+			<h1 class="my-3">Editar Precios
+				@if (price_list) {
+					<span class="fw-bold">{{ price_list.name | uppercase }}</span>
+				}
+			</h1>
+		</div>
+		<div class="col-4 text-end">
+			@if (price_list) {
+				<a class="btn btn-secondary" [routerLink]="['/list-category-price', price_list.id]">Por Categoría</a>
+			}
+		</div>
+	</div>
+	<div class="card my-3 px-1 px-md-3 py-3">
+		<div class="card-body">
+			<div class="row">
+				<div class="col-12 form-group">
+					<label>Artículo</label>
+					<input type="text" name="search" [ngModel]="item_search.search_extra['category_name']" placeholder="Artículo..." class="form-control" autocomplete="off" (input)="onSearch($event)">
+				</div>
+			</div>
+		</div>
+	</div>
+	<div class="card p-3 py-3">
+		<table class="table" border="1">
+			<tbody>
+				@for (item_info of item_info_array; track item_info.item.id) {
+					@for (price of item_info.prices; track $index; let i = $index) {
+						<tr>
+							@if (i == 0) {
+								<th [rowSpan]="price_type_array.length" class="border">
+									@if (item_info.category && rest.preferences.display_categories_on_items == 'YES') {
+										<span>{{ item_info.category.name }} - </span>
+									}
+									<span>{{ item_info.item.name | titlecase }}</span>
+								</th>
+							}
+							<td class="align-middle">{{ price_type_array[i].name | titlecase }}</td>
+							<td class="input-group">
+								@if (price_type_array[i].model == 'AMOUNT') {
+									<input type="number" class="form-control" [name]="'pprice_' + item_info.item.id + '-' + price_type_array[i].id" [ngModel]="price.price" (ngModelChange)="priceChange($event, price)" min="0" step="any" required>
+									<span class="input-group-text">$</span>
+								} @else {
+									<input type="number" class="form-control" [name]="'ppercent' + item_info.item.id + '-' + price_type_array[i].id" [ngModel]="price.percent" (ngModelChange)="percentChange($event, price, item_info)" min="0" step="any" required>
+									<span class="input-group-text">%</span>
+								}
+							</td>
+							<td class="align-middle">
+								@if (price_type_array[i].tax_model == 'ALL') {
+									<select [name]="'tax-' + item_info.item.id + '-' + price_type_array[i].id" [ngModel]="price.tax_included" (ngModelChange)="taxModelChange($event, price)" class="form-control" required>
+										<option value="YES">IVA Incluido</option>
+										<option value="NO">Más IVA</option>
+									</select>
+								} @else {
+									<span>{{ price_type_array[i].tax_display }}</span>
+								}
+							</td>
+							<td>
+								@if (price_type_array[i].model == 'PERCENT') {
+									<span>{{ price.computed_display | currency }}</span>
+								}
+							</td>
+							@if (rest.preferences.currency_price_preference == 'MULTIPLE_CURRENCY') {
+								<td>
+									<select [name]="'currency' + item_info.item.id + '-' + price.price_type_id" [(ngModel)]="price.currency_id" class="form-control" (ngModelChange)="currencyChange($event, price)">
+										@for (currency of currency_array; track currency.id) {
+											<option [value]="currency.id">{{ currency.id }} - {{ currency.name | uppercase }}</option>
+										}
+									</select>
+								</td>
+							}
+						</tr>
+					}
+				}
+			</tbody>
+		</table>
+	</div>
+	<app-pagination [path]="path" [pages]="pages" [total_pages]="total_pages" [current_page]="current_page"></app-pagination>
+</div>

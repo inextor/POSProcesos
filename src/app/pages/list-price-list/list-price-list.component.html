@@ -22,7 +22,7 @@
 @for (price_list of price_list_array; track price_list.id) {
 <tr class="align-middle">
 <td>
-<a [routerLink]="['/edit-price-list', price_list.id]">{{price_list.id}} - {{price_list.name}}</a>
+<a [routerLink]="['/list-price', price_list.id]">{{price_list.id}} - {{price_list.name}}</a>
 </td>
 <td class="d-none d-md-table-cell text-end">{{price_list.updated | shortDate: 'relative'}}</td>
 <td class="text-end">
