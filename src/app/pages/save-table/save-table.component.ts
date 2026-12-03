@@ -29,7 +29,7 @@ export class SaveTableComponent extends BaseComponent implements OnInit
 		(
 			mergeMap((param_map) =>
 			{
-				this.setTitle(param_map.has('id') ? 'Actualizar Mesa' : 'Nueva Mesa');
+				this.setTitle(param_map.has('id') ? 'Actualizar Mesa' : 'Agregar Mesa');
 				this.is_loading = true;
 
 				return forkJoin

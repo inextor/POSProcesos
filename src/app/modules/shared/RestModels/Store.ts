@@ -3,6 +3,8 @@ export interface Store{
 	accept_cash:number;
 	accept_credit_card:number;
 	accept_check:number;
+	accept_delivery_orders:'NEVER'|'ONLY_PREPAID'|'ALWAYS';
+	accept_pickup_orders:'NEVER'|'ONLY_PREPAID'|'ALWAYS';
 	accept_transfer:number;
 	autofacturacion_day_limit?:number | null;
 	autofacturacion_enabled?:'YES'|'NO';
@@ -19,7 +21,7 @@ export interface Store{
 	default_sat_item_name:string;
 	default_sat_serie:string;
 	electronic_transfer_percent_fee?:number | null;
-	//exchange_rate:number | null;
+	exchange_rate?:number | null;
 	id:number;
 	image_id?:number | null;
 	lat:number | null;

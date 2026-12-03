@@ -74,7 +74,7 @@ export class ListTableComponent extends BaseComponent implements OnInit
 		});
 	}
 
-	custom_search(search_object: SearchObject<Table>)
+	customSearch(search_object: SearchObject<Table>)
 	{
 		this.search(search_object);
 	}

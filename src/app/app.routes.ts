@@ -73,6 +73,8 @@ export const routes: Routes = [
 			{path: 'list-storage-type', loadComponent: () => import('./pages/list-storage-type/list-storage-type.component').then(m => m.ListStorageTypeComponent), canActivate: [authGuard]},
 			{path: 'add-storage-type', loadComponent: () => import('./pages/save-storage-type/save-storage-type.component').then(m => m.SaveStorageTypeComponent), canActivate: [authGuard]},
 			{path: 'edit-storage-type/:id', loadComponent: () => import('./pages/save-storage-type/save-storage-type.component').then(m => m.SaveStorageTypeComponent), canActivate: [authGuard]},
+			{path: 'add-storage', loadComponent: () => import('./pages/save-storage/save-storage.component').then(m => m.SaveStorageComponent), canActivate: [authGuard]},
+			{path: 'edit-storage/:id', loadComponent: () => import('./pages/save-storage/save-storage.component').then(m => m.SaveStorageComponent), canActivate: [authGuard]},
 			{path: 'list-production', loadComponent: () => import('./pages/list-production/list-production.component').then(m => m.ListProductionComponent), canActivate: [authGuard]},
 			{path: 'list-item-online', loadComponent: () => import('./pages/list-item-online/list-item-online.component').then(m => m.ListItemOnlineComponent), canActivate: [authGuard]},
 			{path: 'add-item-online', loadComponent: () => import('./pages/save-item-online/save-item-online.component').then(m => m.SaveItemOnlineComponent), canActivate: [authGuard]},
