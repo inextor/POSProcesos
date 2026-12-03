@@ -65,6 +65,8 @@ export class ListItemComponent extends BaseComponent implements OnInit
 	code_font_size: string = '12';
 	code_text: string = '';
 
+	external_base_url: string = this.rest.getExternalAppUrl();
+
 	ngOnInit()
 	{
 		this.path = '/list-item';
