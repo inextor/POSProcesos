@@ -8,6 +8,7 @@ export interface User{
 	default_billing_address_id:number | null;
 	default_shipping_address_id:number | null;
 	email:string | null;
+	employee_code?:string | null;
 	id:number;
 	image_id:number | null;
 	lat:number | null;

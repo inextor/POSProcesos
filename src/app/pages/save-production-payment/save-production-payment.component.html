@@ -67,6 +67,14 @@
 
   <div class="card p-3 my-3">
     <div class="fw-bold fs-4">Detalle por usuario</div>
+    <div class="small text-muted mb-2">
+      El turno de noche aparece en el día en que terminó su jornada, que es cuando se registra su pan.
+    </div>
+    @if (cloudkron_warning) {
+      <div class="alert alert-warning my-2">
+        {{cloudkron_warning}}
+      </div>
+    }
     <form (submit)="submit($event)" ngNativeValidate>
       <div class="table-responsive">
         <table class="table table-sm table-nowrap mb-0">
@@ -109,8 +117,17 @@
                     }
                   </td>
                 }
-                <td class="text-end">{{upr.total_hours}}</td>
-                <td class="text-end">{{upr.total_extra_hours}}</td>
+                <td class="text-end">
+                  <div>
+                    {{upr.hours_display}}
+                  </div>
+                  @if (upr.jornada_display) {
+                    <div class="small text-muted">
+                      {{upr.jornada_display}}
+                    </div>
+                  }
+                </td>
+                <td class="text-end">{{upr.extra_hours_display}}</td>
                 <td class="text-end">{{upr.production_qty}}</td>
                 <td class="text-end">{{upr.cost | currency: "$"}}</td>
                 @for (key of json_value_key_list; track key) {

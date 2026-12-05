@@ -3,11 +3,30 @@
     <div class="col-8">
       <h1 class="my-3" >Asistencia - {{ current_date | shortDate: 'full'}}</h1>
     </div>
-    <div class="col text-end">
-      <a class="btn btn-secondary" routerLink="/close-shift">Cerrar Turno</a>
-    </div>
+    @if (!is_cloudkron) {
+      <div class="col text-end">
+        <a class="btn btn-secondary" routerLink="/close-shift">Cerrar Turno</a>
+      </div>
+    }
   </div>
 
+  @if (is_cloudkron) {
+    <div class="card p-3 mt-3">
+      <div class="row align-items-center">
+        <div class="col-12 col-md">
+          La asistencia se registra en el reloj de CloudKron. Desde aqui solo se consulta.
+        </div>
+        <div class="col-12 col-md-auto mt-2 mt-md-0">
+          <button type="button" class="btn btn-primary w-100" (click)="refreshCloudkron()" [disabled]="is_loading">Actualizar</button>
+        </div>
+      </div>
+      @if (cloudkron_warning) {
+        <div class="alert alert-warning mt-2 mb-0">
+          {{cloudkron_warning}}
+        </div>
+      }
+    </div>
+  }
 
   <div class="card px-3 mt-3">
     @for (ucil of user_checkin_info_list; track ucil) {
@@ -18,16 +37,22 @@
             {{ucil.user.name}}
           </a>
         </div>
-        <div class="col-3 col-lg-1 text-end">
-          @if (ucil.current_check_in == null) {
-            <button class="btn text-white bg-success" type="button" (click)="checkInOut(ucil)">Check IN</button>
-          }
-        </div>
-        <div class="col-3 col-lg-1 text-end">
-          @if (ucil.current_check_in) {
-            <button class="btn text-white bg-danger" type="button"	(click)="checkInOut(ucil)">Check OUT</button>
-          }
-        </div>
+        @if (is_cloudkron) {
+          <div class="col-6 col-lg-2 text-end">
+            <span [class]="'badge fs-6 fw-normal ' + ucil.cloudkron_css_class">{{ucil.cloudkron_status_display}}</span>
+          </div>
+        } @else {
+          <div class="col-3 col-lg-1 text-end">
+            @if (ucil.current_check_in == null) {
+              <button class="btn text-white bg-success" type="button" (click)="checkInOut(ucil)">Check IN</button>
+            }
+          </div>
+          <div class="col-3 col-lg-1 text-end">
+            @if (ucil.current_check_in) {
+              <button class="btn text-white bg-danger" type="button"	(click)="checkInOut(ucil)">Check OUT</button>
+            }
+          </div>
+        }
       </div>
     }
   </div>
