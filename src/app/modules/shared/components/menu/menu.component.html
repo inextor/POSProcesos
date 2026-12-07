@@ -1751,7 +1751,7 @@
 	</div>
 }
 <!-- Aquí termina la "ul" -->
-<div class="menu-footer">
+<div class="menu-footer" [class.text-danger]="rest.has_hades" (click)="rest.enableHades()">
 	<hr class="m-0">
 	Versión: <br>
 	<b>{{build_info.timestamp | date:'yyMMdd:HHmm':'UTC'}}-{{build_info.timestamp | date:'hhmm'}}</b>
