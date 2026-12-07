@@ -1,0 +1,319 @@
+<app-loading [is_loading]="is_loading"></app-loading>
+
+<div class="container-fluid">
+	<div class="row align-items-center">
+		<div class="col">
+			<h1 class="my-3 d-flex align-items-center gap-2">
+				Cuentas por Pagar
+				<button type="button" class="btn btn-secondary rounded-circle help-button" (click)="show_help = !show_help" [attr.aria-expanded]="show_help" title="Ver cómo se calcula el reporte">?</button>
+			</h1>
+		</div>
+		<div class="col-auto d-flex gap-2">
+			<button type="button" class="btn btn-secondary" (click)="clearFilters()" [disabled]="is_loading">Limpiar filtros</button>
+			<button type="button" class="btn btn-secondary" (click)="downloadExcel()" [disabled]="is_loading || (!bill_array.length && !provider_array.length)">Exportar Excel</button>
+		</div>
+	</div>
+
+	@if (show_help) {
+		<div class="alert alert-light border small mb-3">
+			<p class="mb-1">
+				<strong>Por pagar:</strong>
+				facturas de proveedor activas con saldo (total menos lo abonado). No incluye gastos sin proveedor.
+			</p>
+			<p class="mb-1">
+				<strong>Antigüedad:</strong>
+				días desde la fecha de la factura. Los proveedores no manejan días de crédito, por eso no hay vencido.
+			</p>
+			<p class="mb-0">
+				<strong>Pagado en el mes:</strong>
+				lo abonado a facturas de proveedor en el mes elegido, con los mismos filtros de proveedor, sucursal, origen y lote.
+			</p>
+		</div>
+	}
+
+	@if (summary) {
+		<div class="row row-cols-2 row-cols-lg-5 g-3 mb-3">
+			<div class="col">
+				<button type="button" class="kpi-box w-100 h-100" [class.kpi-active]="age_bucket === 'ALL'" (click)="setAgeBucket('ALL')">
+					<div class="kpi-label">Total por pagar</div>
+					<div class="kpi-value">$ {{ summary.total_amount | number:'1.2-2' }}</div>
+					<div class="kpi-count">{{ summary.total_count }} facturas · {{ summary.providers_count }} proveedores</div>
+				</button>
+			</div>
+			<div class="col">
+				<button type="button" class="kpi-box kpi-current w-100 h-100" [class.kpi-active]="age_bucket === 'D0_30'" (click)="setAgeBucket('D0_30')">
+					<div class="kpi-label">0 a 30 días</div>
+					<div class="kpi-value">$ {{ summary.D0_30.amount | number:'1.2-2' }}</div>
+					<div class="kpi-count">{{ summary.D0_30.count }} facturas</div>
+				</button>
+			</div>
+			<div class="col">
+				<button type="button" class="kpi-box kpi-overdue w-100 h-100" [class.kpi-active]="age_bucket === 'D31_90'" (click)="setAgeBucket('D31_90')">
+					<div class="kpi-label">31 a 90 días</div>
+					<div class="kpi-value">$ {{ summary.D31_90.amount | number:'1.2-2' }}</div>
+					<div class="kpi-count">{{ summary.D31_90.count }} facturas</div>
+				</button>
+			</div>
+			<div class="col">
+				<button type="button" class="kpi-box kpi-critical w-100 h-100" [class.kpi-active]="age_bucket === 'D91_MAS'" (click)="setAgeBucket('D91_MAS')">
+					<div class="kpi-label">Más de 90 días</div>
+					<div class="kpi-value">$ {{ summary.D91_MAS.amount | number:'1.2-2' }}</div>
+					<div class="kpi-count">{{ summary.D91_MAS.count }} facturas</div>
+				</button>
+			</div>
+			<div class="col">
+				<div class="kpi-box kpi-paid h-100">
+					<div class="kpi-label">Pagado en {{ paid_month_label }}</div>
+					@if (paid_month_info) {
+						<div class="kpi-value">$ {{ paid_month_info.amount | number:'1.2-2' }}</div>
+						<div class="kpi-count">{{ paid_month_info.bills_count }} facturas · {{ paid_month_info.providers_count }} proveedores</div>
+					}
+				</div>
+			</div>
+		</div>
+	}
+
+	@if (trend_array.length) {
+		<div class="card mb-3">
+			<div class="card-body">
+				<form class="row g-2 align-items-end mb-3" (ngSubmit)="onTrendRangeChange()">
+					<div class="col-6 col-md-3 col-lg-2">
+						<label class="form-label">Desde</label>
+						<input type="month" class="form-control form-control-sm" name="trend_start" [max]="trend_end" [(ngModel)]="trend_start" (ngModelChange)="onTrendRangeChange()">
+					</div>
+					<div class="col-6 col-md-3 col-lg-2">
+						<label class="form-label">Hasta</label>
+						<input type="month" class="form-control form-control-sm" name="trend_end" [min]="trend_start" [max]="current_month" [(ngModel)]="trend_end" (ngModelChange)="onTrendRangeChange()">
+					</div>
+					<div class="col-12 col-md-6 col-lg-8 d-flex align-items-center gap-2">
+						<span class="text-muted small">Máximo 24 meses.</span>
+						@if (!is_trend_default) {
+							<button type="button" class="btn btn-link btn-sm p-0" (click)="resetTrendRange()">Volver a últimos 6 meses</button>
+						}
+					</div>
+				</form>
+				<app-payable-trend-chart [trend_array]="trend_array"></app-payable-trend-chart>
+			</div>
+		</div>
+	}
+
+	<div class="card p-3 mb-3">
+		<div class="card-body">
+			<form (ngSubmit)="searchReport()">
+				<div class="row g-3">
+					<div class="col-12 col-md-6 col-lg-3">
+						<label class="form-label">Proveedor</label>
+						@if (provider_user_id) {
+							<div class="input-group">
+								<input type="text" class="form-control" [value]="provider_display" readonly>
+								<button type="button" class="btn btn-primary" (click)="clearProvider()">Quitar</button>
+							</div>
+						} @else {
+							<app-search-providers (user_selected)="onProviderSelected($event)" [reset_on_search]="false" [null_user_string]="'Todos los proveedores'"></app-search-providers>
+						}
+					</div>
+					<div class="col-12 col-md-6 col-lg-3">
+						<label class="form-label">Sucursal</label>
+						<select class="form-control form-select" name="store_id" [(ngModel)]="store_id" (ngModelChange)="onStoreChange()">
+							<option value="ALL">Todas las sucursales</option>
+							@for (store of store_array; track store.id) {
+								<option [value]="store.id">{{ store.name }}</option>
+							}
+						</select>
+					</div>
+					<div class="col-12 col-md-6 col-lg-3">
+						<label class="form-label">Origen</label>
+						<select class="form-control form-select" name="origin" [(ngModel)]="origin">
+							<option value="ALL">Todos</option>
+							<option value="COMPRA">Compra</option>
+							<option value="GASTO">Gasto</option>
+							<option value="COMISION">Comisión</option>
+						</select>
+					</div>
+					<div class="col-12 col-md-6 col-lg-3">
+						<label class="form-label">Lote</label>
+						<select class="form-control form-select" name="batch" [(ngModel)]="batch">
+							<option value="">Todos los lotes</option>
+							@for (batch_option of batch_option_array; track batch_option.batch) {
+								<option [value]="batch_option.batch">{{ batch_option.label_display }}</option>
+							}
+						</select>
+					</div>
+					<div class="col-12 col-md-6 col-lg-3">
+						<label class="form-label">Antigüedad</label>
+						<select class="form-control form-select" name="age_bucket" [(ngModel)]="age_bucket">
+							<option value="ALL">Todas</option>
+							<option value="D0_30">0 a 30 días</option>
+							<option value="D31_90">31 a 90 días</option>
+							<option value="D91_MAS">Más de 90 días</option>
+						</select>
+					</div>
+					<div class="col-12 col-md-6 col-lg-3">
+						<label class="form-label">Mes de pagos</label>
+						<input type="month" class="form-control" name="paid_month" [(ngModel)]="paid_month" (ngModelChange)="searchReport()">
+					</div>
+					<div class="col-12 col-md-6 col-lg-3 d-flex align-items-end">
+						<button type="submit" class="btn btn-primary w-100" [disabled]="is_loading">Buscar</button>
+					</div>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	@if (provider) {
+		<div class="card mb-3">
+			<div class="card-body">
+				<div class="row g-3 align-items-center">
+					<div class="col-6 col-md-4">
+						<div class="meta-label">Proveedor</div>
+						<div class="fw-bold">{{ provider.name }}</div>
+					</div>
+					<div class="col-6 col-md-3">
+						<div class="meta-label">Deuda total</div>
+						<div class="fw-bold">$ {{ provider.debt | number:'1.2-2' }}</div>
+					</div>
+					<div class="col-6 col-md-3">
+						<div class="meta-label">Facturas con saldo</div>
+						<div class="fw-bold">{{ provider.bills_count }}</div>
+					</div>
+					<div class="col-6 col-md-2 text-end">
+						<a class="btn btn-primary" [routerLink]="['/list-provider-bills', provider.id]">Pagar</a>
+					</div>
+				</div>
+			</div>
+		</div>
+	}
+
+	<app-pagination [path]="path" [pages]="pages" [total_pages]="total_pages" [current_page]="current_page"></app-pagination>
+
+	<div class="card mb-3">
+		<div class="card-header d-flex justify-content-between align-items-center">
+			<span class="fw-bold">
+				@if (view === 'PROVIDER') {
+					Saldo por proveedor
+				} @else {
+					Detalle de facturas por pagar
+				}
+			</span>
+			<div class="btn-group btn-group-sm" role="group">
+				<button type="button" class="btn" [class.btn-primary]="view === 'PROVIDER'" [class.btn-outline-primary]="view !== 'PROVIDER'" (click)="setView('PROVIDER')">Por proveedor</button>
+				<button type="button" class="btn" [class.btn-primary]="view === 'BILL'" [class.btn-outline-primary]="view !== 'BILL'" (click)="setView('BILL')">Por factura</button>
+			</div>
+		</div>
+		<div class="card-body p-0">
+			<div class="table-responsive">
+				@if (view === 'PROVIDER') {
+					<table class="table table-sm table-hover table-nowrap mb-0">
+						<thead class="thead-light">
+							<tr>
+								<th>Proveedor</th>
+								<th class="text-center">
+									<button type="button" class="btn btn-link sort-header" (click)="sortProviders('bills_count')">Facturas {{ sort_indicator.bills_count }}</button>
+								</th>
+								<th class="text-end">0 a 30 días</th>
+								<th class="text-end">31 a 90 días</th>
+								<th class="text-end">Más de 90 días</th>
+								<th class="text-end">
+									<button type="button" class="btn btn-link sort-header" (click)="sortProviders('balance')">Saldo {{ sort_indicator.balance }}</button>
+								</th>
+								<th>Factura más antigua</th>
+								<th class="text-center">
+									<button type="button" class="btn btn-link sort-header" (click)="sortProviders('max_age_days')">Días {{ sort_indicator.max_age_days }}</button>
+								</th>
+								<th></th>
+							</tr>
+						</thead>
+						<tbody>
+							@for (provider_row of provider_array; track provider_row.provider_user_id) {
+								<tr class="align-middle">
+									<td>
+										<button type="button" class="btn btn-link p-0 text-start" (click)="showProviderBills(provider_row)" title="Ver sus facturas">{{ provider_row.provider_name }}</button>
+										@if (provider_row.other_currency_count) {
+											<span class="badge bg-info text-dark ms-1" title="Tiene facturas en otra moneda">Otra moneda</span>
+										}
+									</td>
+									<td class="text-center">{{ provider_row.bills_count }}</td>
+									<td class="text-end">$ {{ provider_row.balance_d0_30 | number:'1.2-2' }}</td>
+									<td class="text-end">$ {{ provider_row.balance_d31_90 | number:'1.2-2' }}</td>
+									<td class="text-end">$ {{ provider_row.balance_d91_mas | number:'1.2-2' }}</td>
+									<td class="text-end fw-bold">$ {{ provider_row.balance | number:'1.2-2' }}</td>
+									<td>{{ provider_row.oldest_bill_date }}</td>
+									<td class="text-center">
+										<span [class]="provider_row.bucket_badge_class">{{ provider_row.max_age_display }}</span>
+									</td>
+									<td class="text-end">
+										<a class="btn btn-sm btn-outline-primary" [routerLink]="provider_row.pay_link">Pagar</a>
+									</td>
+								</tr>
+							} @empty {
+								<tr>
+									<td colspan="9" class="text-center p-3">No hay saldos con proveedores con estos filtros.</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				} @else {
+					<table class="table table-sm table-hover table-nowrap mb-0">
+						<thead class="thead-light">
+							<tr>
+								<th>Folio</th>
+								<th>Proveedor</th>
+								<th>Sucursal</th>
+								<th>Origen</th>
+								<th>Fecha</th>
+								<th class="text-center">Antigüedad</th>
+								<th class="text-end">Total</th>
+								<th class="text-end">Pagado</th>
+								<th class="text-end">Saldo</th>
+								<th>Lotes</th>
+								<th></th>
+							</tr>
+						</thead>
+						<tbody>
+							@for (bill of bill_array; track bill.bill_id) {
+								<tr class="align-middle">
+									<td>
+										@if (bill.purchase_link) {
+											<a [routerLink]="bill.purchase_link">{{ bill.folio_display }}</a>
+										} @else {
+											{{ bill.folio_display }}
+										}
+										@if (bill.is_paid_status_mismatch) {
+											<span class="badge bg-secondary ms-1" title="Marcada como pagada pero con saldo; no aparece en Pagar">Marcada pagada</span>
+										}
+									</td>
+									<td>{{ bill.provider_name }}</td>
+									<td>{{ bill.store_name }}</td>
+									<td>{{ bill.origin_display }}</td>
+									<td>{{ bill.bill_date }}</td>
+									<td class="text-center">
+										<span [class]="bill.bucket_badge_class">{{ bill.age_display }}</span>
+									</td>
+									<td class="text-end">$ {{ bill.total | number:'1.2-2' }} {{ bill.currency_display }}</td>
+									<td class="text-end">$ {{ bill.amount_paid | number:'1.2-2' }}</td>
+									<td class="text-end fw-bold">$ {{ bill.balance | number:'1.2-2' }}</td>
+									<td class="batches-cell">{{ bill.batches }}</td>
+									<td class="text-end">
+										<button type="button" class="btn btn-sm btn-outline-primary" (click)="showPayment(bill)" [disabled]="is_loading">Pagar</button>
+									</td>
+								</tr>
+							} @empty {
+								<tr>
+									<td colspan="11" class="text-center p-3">No hay facturas por pagar con estos filtros.</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				}
+			</div>
+		</div>
+	</div>
+
+	<app-pagination [path]="path" [pages]="pages" [total_pages]="total_pages" [current_page]="current_page"></app-pagination>
+</div>
+
+@if (show_payment) {
+	<app-modal [show]="show_payment" [closable]="false">
+		<app-add-bill-payment [bill_info_array]="payment_bill_info_array" (onPayment)="onPayment($event)"></app-add-bill-payment>
+	</app-modal>
+}
