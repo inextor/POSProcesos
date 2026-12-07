@@ -1,0 +1,103 @@
+@if (band_array.length) {
+	<div class="trend-chart">
+		<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+			<span class="trend-headline" [class]="headline_class">
+				<span aria-hidden="true">{{ headline_icon }}</span>
+				{{ headline_display }}
+			</span>
+			<button type="button" class="btn btn-link btn-sm p-0" (click)="show_table = !show_table" [attr.aria-expanded]="show_table">
+				@if (show_table) {
+					Ver gráfica
+				} @else {
+					Ver tabla
+				}
+			</button>
+		</div>
+
+		@if (show_table) {
+			<div class="table-responsive">
+				<table class="table table-sm mb-0 trend-table">
+					<thead class="thead-light">
+						<tr>
+							<th>Mes</th>
+							<th class="text-end">Facturado</th>
+							<th class="text-end">Pagado</th>
+							<th class="text-end">Diferencia</th>
+							<th class="text-end">Saldo al cierre</th>
+						</tr>
+					</thead>
+					<tbody>
+						@for (band of band_array; track band.month_display) {
+							<tr>
+								<td class="text-capitalize">{{ band.month_display }}</td>
+								<td class="text-end">$ {{ band.billed | number:'1.2-2' }}</td>
+								<td class="text-end">$ {{ band.paid | number:'1.2-2' }}</td>
+								<td class="text-end" [class]="band.net_class">{{ band.net_label }}</td>
+								<td class="text-end fw-bold">$ {{ band.closing_balance | number:'1.2-2' }}</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		} @else {
+			<div class="row g-3">
+				<div class="col-12 col-xl-6">
+					<div class="trend-title">Saldo pendiente al cierre de cada mes</div>
+					<svg class="trend-svg" [attr.viewBox]="line_view_box" role="img" aria-label="Saldo pendiente al cierre de cada mes">
+						@for (tick of line_tick_array; track tick.y) {
+							<line class="trend-grid" [attr.x1]="left" [attr.x2]="plot_right" [attr.y1]="tick.y" [attr.y2]="tick.y"></line>
+							<text class="trend-tick" [attr.x]="tick_label_x" [attr.y]="tick.label_y" text-anchor="end">{{ tick.label }}</text>
+						}
+						<path class="trend-area" [attr.d]="area_path"></path>
+						<path class="trend-line" [attr.d]="line_path"></path>
+						@for (band of band_array; track band.month_display) {
+							@if (band.show_month_label) {
+								<text class="trend-month" [attr.x]="band.center_x" [attr.y]="line_month_y" text-anchor="middle">{{ band.month_label }}</text>
+							}
+						}
+						<circle class="trend-dot" [attr.cx]="end_x" [attr.cy]="end_y" r="4"></circle>
+						<text class="trend-end-label" [attr.x]="end_label_x" [attr.y]="end_label_y">{{ end_label }}</text>
+						@for (band of band_array; track band.month_display) {
+							<rect class="trend-hit" [attr.x]="band.hit_x" y="0" [attr.width]="band_width" [attr.height]="line_height">
+								<title>{{ band.tooltip }}</title>
+							</rect>
+						}
+					</svg>
+				</div>
+				<div class="col-12 col-xl-6">
+					<div class="d-flex flex-wrap justify-content-between align-items-center">
+						<div class="trend-title">Facturado vs pagado por mes</div>
+						<div class="trend-legend">
+							<span class="trend-swatch trend-swatch-billed"></span>
+							Facturado
+							<span class="trend-swatch trend-swatch-paid ms-2"></span>
+							Pagado
+						</div>
+					</div>
+					<svg class="trend-svg" [attr.viewBox]="bar_view_box" role="img" aria-label="Facturado contra pagado por mes">
+						@for (tick of bar_tick_array; track tick.y) {
+							<line class="trend-grid" [attr.x1]="left" [attr.x2]="plot_right" [attr.y1]="tick.y" [attr.y2]="tick.y"></line>
+							<text class="trend-tick" [attr.x]="tick_label_x" [attr.y]="tick.label_y" text-anchor="end">{{ tick.label }}</text>
+						}
+						@for (band of band_array; track band.month_display) {
+							<path class="trend-bar-billed" [attr.d]="band.billed_path"></path>
+							<path class="trend-bar-paid" [attr.d]="band.paid_path"></path>
+							@if (band.show_month_label) {
+								<text class="trend-month" [attr.x]="band.center_x" [attr.y]="bar_month_y" text-anchor="middle">{{ band.month_label }}</text>
+							}
+							@if (show_net_labels) {
+								<text [attr.class]="band.net_text_class" [attr.x]="band.center_x" [attr.y]="bar_net_y" text-anchor="middle">{{ band.net_label }}</text>
+							}
+						}
+						<line class="trend-baseline" [attr.x1]="left" [attr.x2]="plot_right" [attr.y1]="bar_bottom" [attr.y2]="bar_bottom"></line>
+						@for (band of band_array; track band.month_display) {
+							<rect class="trend-hit" [attr.x]="band.hit_x" y="0" [attr.width]="band_width" [attr.height]="bar_height">
+								<title>{{ band.tooltip }}</title>
+							</rect>
+						}
+					</svg>
+				</div>
+			</div>
+		}
+	</div>
+}

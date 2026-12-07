@@ -1,0 +1,47 @@
+<div class="card">
+	<div class="card-header d-flex justify-content-between align-items-center">
+		<h5 class="mb-0">{{ title_display }}</h5>
+		<div class="d-flex align-items-center gap-3">
+			<span class="fs-5 fw-bold">$ {{ total_to_pay | number:'1.2-2' }} {{ currency_id }}</span>
+			<button type="button" class="btn-close" (click)="cancel()" [disabled]="is_loading" aria-label="Cerrar" title="Cerrar"></button>
+		</div>
+	</div>
+	<div class="card-body">
+		@if (provider_name) {
+			<p class="text-muted small mb-3">Proveedor: {{ provider_name }}</p>
+		}
+		<form (ngSubmit)="makePayment()">
+			<div class="mb-3">
+				<label class="form-label" for="bill_payment_amount">Monto a abonar ({{ currency_id }})</label>
+				<div class="input-group">
+					<span class="input-group-text">$</span>
+					<input type="number" step="0.01" min="0.01" [max]="total_to_pay" class="form-control" id="bill_payment_amount" name="payment_amount" [(ngModel)]="payment_amount" required>
+				</div>
+				<div class="form-text text-end">Saldo: $ {{ total_to_pay | number:'1.2-2' }} {{ currency_id }}</div>
+			</div>
+			<div class="mb-3">
+				<label class="form-label">Método de pago</label>
+				<select class="form-control form-select" name="transaction_type" [(ngModel)]="transaction_type" (ngModelChange)="filterBankAccounts()" required>
+					<option [ngValue]="null">Seleccionar</option>
+					<option value="CASH">Efectivo</option>
+					<option value="TRANSFER">Transferencia</option>
+					<option value="CHECK">Cheque</option>
+					<option value="CREDIT_CARD">Tarjeta de crédito</option>
+					<option value="DEBIT_CARD">Tarjeta de débito</option>
+				</select>
+			</div>
+			<div class="mb-3">
+				<label class="form-label">Cuenta bancaria</label>
+				<select class="form-control form-select" name="bank_account_id" [(ngModel)]="bank_account_id">
+					<option [ngValue]="null">Sin cuenta / Efectivo</option>
+					@for (info of filtered_bank_account_array; track info.store_bank_account.id) {
+						<option [ngValue]="info.store_bank_account.bank_account_id">{{ info.label_display }}</option>
+					}
+				</select>
+			</div>
+			<div class="text-end">
+				<button type="submit" class="btn btn-primary" [disabled]="is_loading">Confirmar abono</button>
+			</div>
+		</form>
+	</div>
+</div>
