@@ -1,0 +1,135 @@
+.trend-chart {
+	--trend-ink: #191919;
+	--trend-ink-secondary: #666666;
+	--trend-grid: #e7e7e7;
+	--trend-axis: #c2c2c2;
+	--trend-balance: #1f4e78;
+	--trend-billed: #257de0;
+	--trend-paid: #f47230;
+	--trend-up: #dc3c3d;
+	--trend-down: #006c10;
+	font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.trend-headline {
+	font-weight: 700;
+	font-size: 0.95rem;
+}
+
+.trend-title {
+	font-size: 0.78rem;
+	font-weight: 700;
+	color: #17365d;
+	text-transform: uppercase;
+	margin-bottom: 0.25rem;
+}
+
+.trend-legend {
+	font-size: 0.8rem;
+	color: var(--trend-ink-secondary);
+}
+
+.trend-swatch {
+	display: inline-block;
+	width: 10px;
+	height: 10px;
+	border-radius: 2px;
+	vertical-align: -1px;
+}
+
+.trend-swatch-billed {
+	background-color: var(--trend-billed);
+}
+
+.trend-swatch-paid {
+	background-color: var(--trend-paid);
+}
+
+.trend-svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.trend-grid {
+	stroke: var(--trend-grid);
+	stroke-width: 1;
+}
+
+.trend-baseline {
+	stroke: var(--trend-axis);
+	stroke-width: 1;
+}
+
+.trend-tick,
+.trend-month {
+	font-size: 12px;
+	fill: var(--trend-ink-secondary);
+	font-variant-numeric: tabular-nums;
+}
+
+.trend-end-label {
+	font-size: 13px;
+	font-weight: 700;
+	fill: var(--trend-ink);
+}
+
+.trend-area {
+	fill: var(--trend-balance);
+	fill-opacity: 0.1;
+}
+
+.trend-line {
+	fill: none;
+	stroke: var(--trend-balance);
+	stroke-width: 2;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+
+.trend-dot {
+	fill: var(--trend-balance);
+	stroke: #ffffff;
+	stroke-width: 2;
+}
+
+.trend-bar-billed {
+	fill: var(--trend-billed);
+}
+
+.trend-bar-paid {
+	fill: var(--trend-paid);
+}
+
+.trend-net {
+	font-size: 12px;
+	font-weight: 700;
+}
+
+.trend-hit {
+	fill: transparent;
+}
+
+.trend-hit:hover {
+	fill: rgba(11, 11, 11, 0.04);
+}
+
+.trend-up {
+	color: var(--trend-up);
+	fill: var(--trend-up);
+}
+
+.trend-down {
+	color: var(--trend-down);
+	fill: var(--trend-down);
+}
+
+.trend-flat {
+	color: var(--trend-ink-secondary);
+	fill: var(--trend-ink-secondary);
+}
+
+.trend-table td,
+.trend-table th {
+	font-variant-numeric: tabular-nums;
+}

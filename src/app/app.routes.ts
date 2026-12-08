@@ -196,6 +196,7 @@ export const routes: Routes = [
 			{path: 'add-ticket-config', loadComponent: () => import('./pages/save-ticket-config/save-ticket-config.component').then(m => m.SaveTicketConfigComponent), canActivate: [authGuard]},
 			{path: 'edit-ticket-config/:id', loadComponent: () => import('./pages/save-ticket-config/save-ticket-config.component').then(m => m.SaveTicketConfigComponent), canActivate: [authGuard]},
 			{path: 'accounts-receivable-report', loadComponent: () => import('./pages/accounts-receivable-report/accounts-receivable-report.component').then(m => m.AccountsReceivableReportComponent), canActivate: [authGuard]},
+			{path: 'accounts-payable-report', loadComponent: () => import('./pages/accounts-payable-report/accounts-payable-report.component').then(m => m.AccountsPayableReportComponent), canActivate: [authGuard]},
 			{path: 'report-credit-payments', loadComponent: () => import('./pages/report-credit-payments/report-credit-payments.component').then(m => m.ReportCreditPaymentsComponent), canActivate: [authGuard]},
 			{path: 'report-store-payments', loadComponent: () => import('./pages/report-store-payments/report-store-payments.component').then(m => m.ReportStorePaymentsComponent), canActivate: [authGuard]},
 			{path: 'list-transformation', loadComponent: () => import('./pages/list-transformation/list-transformation.component').then(m => m.ListTransformationComponent), canActivate: [authGuard]},
