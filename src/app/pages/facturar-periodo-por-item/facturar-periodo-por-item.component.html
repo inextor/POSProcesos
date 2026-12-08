@@ -1,0 +1,322 @@
+<div class="container-fluid">
+	<div class="row align-items-center my-3">
+		<div class="col-12 d-flex justify-content-between">
+			<h1 class="text-capitalize">Factura Global por Ítem</h1>
+			<button type="button" class="btn btn-secondary" (click)="showFacturar()" [disabled]="is_loading">
+				<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" focusable="false" width="1.3em" height="1.3em" preserveAspectRatio="xMidYMid meet" viewBox="0 0 24 24">
+					<path _ngcontent-uxx-c124="" d="M17 2H7c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 4H7V4h10v2zm3 16H4c-1.1 0-2-.9-2-2v-1h20v1c0 1.1-.9 2-2 2zm-1.47-11.81A2.008 2.008 0 0 0 16.7 9H7.3c-.79 0-1.51.47-1.83 1.19L2 18h20l-3.47-7.81zM9.5 16h-1c-.28 0-.5-.22-.5-.5s.22-.5.5-.5h1c.28 0 .5.22.5.5s-.22.5-.5.5zm0-2h-1c-.28 0-.5-.22-.5-.5s.22-.5.5-.5h1c.28 0 .5.22.5.5s-.22.5-.5.5zm0-2h-1c-.28 0-.5-.22-.5-.5s.22-.5.5-.5h1c.28 0 .5.22.5.5s-.22.5-.5.5zm3 4h-1c-.28 0-.5-.22-.5-.5s.22-.5.5-.5h1c.28 0 .5.22.5.5s-.22.5-.5.5zm0-2h-1c-.28 0-.5-.22-.5-.5s.22-.5.5-.5h1c.28 0 .5.22.5.5s-.22.5-.5.5zm0-2h-1c-.28 0-.5-.22-.5-.5s.22-.5.5-.5h1c.28 0 .5.22.5.5s-.22.5-.5.5zm3 4h-1c-.28 0-.5-.22-.5-.5s.22-.5.5-.5h1c.28 0 .5.22.5.5s-.22.5-.5.5zm0-2h-1c-.28 0-.5-.22-.5-.5s.22-.5.5-.5h1c.28 0 .5.22.5.5s-.22.5-.5.5z" fill="currentColor"></path>
+				</svg>
+				&nbsp;Facturar
+			</button>
+		</div>
+	</div>
+	<div class="card my-3 p-3">
+		<div class="row">
+			<div class="col-4 col-lg-4 text-end">
+				<b>Total</b>:<br>
+				<span>{{ order_total | number: '1.2-2' }}</span>
+			</div>
+			<div class="col-4 col-lg-4 text-end">
+				<b>IEPS Total</b>:<br>
+				<span>{{ ieps_total | number: '1.2-2' }}</span>
+			</div>
+			<div class="col-4 col-lg-4 text-end">
+				<b>IVA Total</b>:<br>
+				<span>{{ iva_total | number: '1.2-2' }}</span>
+			</div>
+		</div>
+	</div>
+	<div class="card my-3 p-3">
+		<div class="row">
+			<div class="col-4 col-lg-4 text-end">
+				<b>Seleccionado</b>:<br>
+				<span>{{ total_facturacion | number: '1.2-2' }}</span>
+			</div>
+			<div class="col-4 col-lg-4 text-end">
+				<b>IEPS Seleccionado</b>:<br>
+				<span>{{ ieps_seleccionado | number: '1.2-2' }}</span>
+			</div>
+			<div class="col-4 col-lg-4 text-end">
+				<b>IVA Seleccionado</b>:<br>
+				<span> ... </span>
+			</div>
+		</div>
+	</div>
+	<div class="card my-3 p-3">
+		<div class="row">
+			<div class="col-6 col-md-3 form-group">
+				<label class="">Sucursal</label>
+				<select name="store_id" [(ngModel)]="order_search.eq.store_id" class="form-control">
+					<option [ngValue]="null">Todos</option>
+					@for (c of store_array; track c.id) {
+						<option [value]="c.id">{{ c.name }}</option>
+					}
+				</select>
+			</div>
+			<div class="col-6 col-md-3 form-group">
+				<label class="">Precio</label>
+				<select name="price_type_id" [(ngModel)]="order_search.eq.price_type_id" class="form-control">
+					<option [ngValue]="null">Todos</option>
+					@for (c of price_type_array; track c.id) {
+						<option [value]="c.id">{{ c.name }}</option>
+					}
+				</select>
+			</div>
+			<div class="col-6 col-md-3 form-group">
+				<label class="">Metodo de pago</label>
+				<select name="transaction_type" [(ngModel)]="order_search.search_extra['transaction_type']" class="form-control">
+					<option [ngValue]="null">Todas</option>
+					<option value="CASH">Efectivo</option>
+					<option value="CREDIT_CARD">Tarjeta Credito</option>
+					<option value="DEBIT_CARD">Tarjeta Debito</option>
+					<option value="CHECK">Cheque</option>
+					<option value="COUPON">Coupon</option>
+					<option value="TRANSFER">Transferencia</option>
+					<option value="DISCOUNT">Descuento</option>
+					<option value="DIGITAL_WALLET">Monedero Electrónico</option>
+				</select>
+			</div>
+			<div class="col-6 col-md-3 form-group">
+				<label class="">IVA</label>
+				<input type="number" name="tax_percent" [(ngModel)]="order_search.eq.tax_percent" step="any" class="form-control">
+			</div>
+			<div class="col-6 col-md-3 form-group">
+				<label class="">Moneda</label>
+				<input type="text" name="currency_id" [(ngModel)]="order_search.eq.currency_id" list="currency_list" class="form-control">
+				<datalist id="currency_list">
+					<option value="MXN">Pesos MXN</option>
+					<option value="USD">Dolares</option>
+				</datalist>
+			</div>
+			<div class="col-6 col-md-3 form-group">
+				<label class="">Cliente</label>
+				<input type="text" name="client_name" [(ngModel)]="order_search.lk.client_name" class="form-control">
+			</div>
+			<div class="col-6 col-md-3 form-group">
+				<label class="">Fecha Inicial</label>
+				<input type="datetime-local" name="fecha_inicial" [(ngModel)]="fecha_inicial" class="form-control" (ngModelChange)="onDateChange($event, order_search.ge, 'closed_timestamp')">
+			</div>
+			<div class="col-6 col-md-3 form-group">
+				<label class="">Fecha Final</label>
+				<input type="datetime-local" name="fecha_final" [(ngModel)]="fecha_final" class="form-control" (ngModelChange)="onDateChange($event, order_search.le, 'closed_timestamp')">
+			</div>
+			<div class="col-6 col-md-3 form-group">
+				<label class="">Solo Publico General</label>
+				<div class="form-check form-switch">
+					<label class="form-check-label">
+						<input type="checkbox" name="publico_general" class="form-check-input" (click)="togglePublicoGeneral($event)" [checked]="order_search.search_extra['publico_general']">
+					</label>
+				</div>
+			</div>
+			<div class="col-6 col-md-3 form-group">
+				<label class="">Cajero:</label>
+				<select name="cashier_id" [(ngModel)]="order_search.eq.cashier_user_id" class="form-control">
+					<option [ngValue]="null">Todos</option>
+					@for (c of cashier_user_array; track c.id) {
+						<option [value]="c.id">{{ c.name | titlecase }}</option>
+					}
+				</select>
+			</div>
+			<div class="col-6 col-md-3">
+				<label>&nbsp;</label>
+				<div>
+					<button type="button" class="w-100 btn btn-primary" (click)="search(order_search)">
+						<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" width="1.3em" height="1.3em" preserveAspectRatio="xMidYMid meet" viewBox="0 0 512 512"><path d="M505 442.7L405.3 343c-4.5-4.5-10.6-7-17-7H372c27.6-35.3 44-79.7 44-128C416 93.1 322.9 0 208 0S0 93.1 0 208s93.1 208 208 208c48.3 0 92.7-16.4 128-44v16.3c0 6.4 2.5 12.5 7 17l99.7 99.7c9.4 9.4 24.6 9.4 33.9 0l28.3-28.3c9.4-9.4 9.4-24.6.1-34zM208 336c-70.7 0-128-57.2-128-128c0-70.7 57.2-128 128-128c70.7 0 128 57.2 128 128c0 70.7-57.2 128-128 128z" fill="currentColor"/></svg>
+						&nbsp;
+						<span>Buscar</span>
+					</button>
+				</div>
+			</div>
+		</div>
+	</div>
+	<div class="card p-3 my-3">
+		<app-loading [is_loading]="is_loading"></app-loading>
+		<div class="table-responsive">
+			<table class="table table-sm table-nowrap mb-0">
+				<thead class="thead-light">
+					<tr>
+						<th style="width:30px">id</th>
+						<th>Cliente</th>
+						<th>Atendio</th>
+						<th>Sucursal</th>
+						<th>Tipo</th>
+						<th>Fecha</th>
+						<th class="text-center">Pago</th>
+						<th class="text-end">Total</th>
+						<th class="text-end">
+							Acciones
+							<div class="form-check form-switch">
+								<label class="form-check-label">
+									<input type="checkbox" name="all_checked" class="form-check-input" [checked]="all_checked" (click)="toggleAll()">
+								</label>
+							</div>
+						</th>
+					</tr>
+				</thead>
+				<tbody>
+					@for (oi of order_info_array; track oi.order.id) {
+						<tr>
+							<td>
+								<a [routerLink]="oi.link">{{ oi.order.id }}</a>
+							</td>
+							<td>
+								<a [routerLink]="oi.link">{{ oi.client_name }}</a>
+							</td>
+							<td>{{ oi.cashier?.name | titlecase }}</td>
+							<td>{{ oi.store.name | titlecase }}</td>
+							<td>{{ oi.price_type_name | titlecase }}</td>
+							<td>{{ oi.order.created | date: 'MMM d, y HH:mm' }}</td>
+							<td class="text-center">
+								@if (oi.paid_cash) {
+									<span class="text-success">Efectivo</span>
+								}
+								@if (oi.paid_card) {
+									<span class="text-danger">Tarjeta</span>
+								}
+								@if (oi.paid_transfer) {
+									<span class="text-danger">Transf.</span>
+								}
+								@if (oi.paid_check) {
+									<span class="text-warning">Cheque</span>
+								}
+							</td>
+							<td class="text-end">{{ (oi.order.total - oi.order.discount) | currency: '$' }} {{ oi.order.currency_id }}</td>
+							<td class="text-end">
+								<div class="form-check form-switch">
+									<label class="form-check-label">
+										<input type="checkbox" [name]="'selected_order_' + oi.order.id" class="form-check-input" [checked]="oi.checked" (click)="clickedOnOrder(oi)" [disabled]="oi.disabled">
+									</label>
+								</div>
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+		<div class="row">
+			<div class="col-12" *ngIf="order_info_array == null || order_info_array.length == 0 && !is_loading">
+				<div class="alert alert-light m-3" role="alert">No se encontraron elementos</div>
+			</div>
+		</div>
+	</div>
+</div>
+
+<app-modal [show]="show_facturar_periodo">
+	<div class="p-3">
+		<h2>Facturar Periodo por Ítem</h2>
+		<div><app-loading [is_loading]="is_loading"></app-loading></div>
+		<form (submit)="facturarPeriodo($event)" ngNativeValidate>
+			<div class="row align-items-center my-1">
+				<div class="col-6">Datos de facturación</div>
+				<div class="col-6">
+					<select name="billing_data_id" [(ngModel)]="selected_billing_data_id" class="form-control" required>
+						<option value="">Seleccionar</option>
+						@for (c of billing_data_array; track c.id) {
+							<option [value]="c.id">{{ c.usuario }} -- {{ c.rfc }}</option>
+						}
+					</select>
+				</div>
+			</div>
+			<div class="row align-items-center my-1">
+				<div class="col-6">Serie</div>
+				<div class="col-6">
+					<input type="text" name="sat_serie" [(ngModel)]="sat_serie" class="form-control" required>
+				</div>
+			</div>
+			<div class="row align-items-center my-1">
+				<div class="col-6">Lugar de Expedición (Codigo postal)</div>
+				<div class="col-6">
+					<input type="text" name="lugar_de_expedicion" [(ngModel)]="lugar_de_expedicion" class="form-control">
+				</div>
+			</div>
+			<div class="row align-items-center my-1">
+				<div class="col-6">Forma de pago</div>
+				<div class="col-6">
+					<select class="form-control" name="forma_de_pago" [(ngModel)]="sat_forma_de_pago">
+						<option value="01">No Definir</option>
+						<option value="99">Por Definir</option>
+						<option value="01">Efectivo</option>
+						<option value="02">Cheque nominativo</option>
+						<option value="03">Transferencia electrónica de fondos</option>
+						<option value="04">Tarjeta de crédito</option>
+						<option value="05">Monedero electrónico</option>
+						<option value="06">Dinero electrónico</option>
+						<option value="08">Vales de despensa</option>
+						<option value="12">Dación en pago</option>
+						<option value="13">Pago por subrogación</option>
+						<option value="14">Pago por consignación</option>
+						<option value="15">Condonación</option>
+						<option value="17">Compensación</option>
+						<option value="23">Novación</option>
+						<option value="24">Confusión</option>
+						<option value="25">Remisión de deuda</option>
+						<option value="26">Prescripción o caducidad</option>
+						<option value="27">A satisfacción del acreedor</option>
+						<option value="28">Tarjeta de débito</option>
+						<option value="29">Tarjeta de servicios</option>
+						<option value="30">Aplicación de anticipos</option>
+						<option value="31">Intermediario pagos</option>
+					</select>
+				</div>
+			</div>
+			<div class="row align-items-center my-1">
+				<div class="col-6">Periocidad</div>
+				<div class="col-6">
+					<select name="codigo_periocidad" [(ngModel)]="codigo_periocidad" class="form-control" required>
+						<option value="">Seleccionar</option>
+						<option value="01">Diario</option>
+						<option value="02">Semanal</option>
+						<option value="03">Quincenal</option>
+						<option value="04">Mensual</option>
+						<option value="05">Bimestral</option>
+					</select>
+				</div>
+			</div>
+			<div class="row align-items-center my-1">
+				<div class="col-6">Mes</div>
+				<div class="col-6">
+					<select name="codigo_mes" [(ngModel)]="codigo_mes" class="form-control" required>
+						<option value="">Seleccionar</option>
+						<option value="01">Enero</option>
+						<option value="02">Febrero</option>
+						<option value="03">Marzo</option>
+						<option value="04">Abril</option>
+						<option value="05">Mayo</option>
+						<option value="06">Junio</option>
+						<option value="07">Julio</option>
+						<option value="08">Agosto</option>
+						<option value="09">Septiembre</option>
+						<option value="10">Octubre</option>
+						<option value="11">Noviembre</option>
+						<option value="12">Diciembre</option>
+						<option value="13">Enero - Febrero</option>
+						<option value="14">Marzo - Abril</option>
+						<option value="15">Mayo - Junio</option>
+						<option value="16">Julio - Agosto</option>
+						<option value="17">Septiembre - Octubre</option>
+						<option value="18">Noviembre - Diciembre</option>
+					</select>
+				</div>
+			</div>
+			<div class="row align-items-center my-1">
+				<div class="col-6">Año</div>
+				<div class="col-6">
+					<select name="anio" [(ngModel)]="anio" class="form-control" required>
+						<option value="">Seleccionar</option>
+						@for (y of years_array; track y) {
+							<option [value]="y">{{ y }}</option>
+						}
+					</select>
+				</div>
+			</div>
+			<div class="row align-items-center my-1">
+				<div class="col-6">
+					<button class="btn btn-secondary" [disabled]="is_loading" (click)="show_facturar_periodo=false">Cerrar Ventana</button>
+				</div>
+				<div class="col-6">
+					<button class="btn btn-primary" type="submit" [disabled]="is_loading">Facturar</button>
+				</div>
+			</div>
+		</form>
+	</div>
+</app-modal>

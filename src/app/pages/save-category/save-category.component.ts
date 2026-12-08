@@ -75,6 +75,10 @@ export class SaveCategoryComponent extends BaseComponent implements OnInit {
 			{
 				this.is_loading = false;
 				this.category = response.category;
+				if (!this.category.id && !this.category.type)
+				{
+					this.category.type = this.category_type;
+				}
 				this.setTitle(this.category.id ? 'Editar Categoría ' + this.category.name : 'Nueva Categoría');
 				this.category_type = this.category.type || 'PRODUCT';
 				this.sub_category_array = response.sub_category_array.data;
@@ -96,7 +100,7 @@ export class SaveCategoryComponent extends BaseComponent implements OnInit {
 			next: () =>
 			{
 				this.is_loading = false;
-				this.router.navigate(['/list-category', this.category_type]);
+				this.router.navigate(['/list-category', this.category.type || this.category_type]);
 				this.rest.showSuccess('La categoría se actualizó exitosamente');
 			},
 			error: (error: any) =>
@@ -125,7 +129,10 @@ export class SaveCategoryComponent extends BaseComponent implements OnInit {
 		}
 		else
 		{
-			this.category.type = this.category_type;
+			if (!this.category.type)
+			{
+				this.category.type = this.category_type;
+			}
 			this.subs.sink = this.rest_category.create(this.category).pipe
 			(
 				mergeMap((response) =>

@@ -521,6 +521,12 @@ export class RestService
 		if( preferences )
 		{
 			this.preferences = JSON.parse( preferences );
+			// 2026-12-07: added so stale client caches (written before the sat_global_declaration column existed) default to PER_ORDER instead of breaking.
+			// It can and must be removed after 2026-12-10, when every cache will include the field.
+			if( !this.preferences.sat_global_declaration )
+			{
+				this.preferences.sat_global_declaration = 'PER_ORDER';
+			}
 			this.applyTheme();
 			return this.preferences;
 		}
@@ -750,6 +756,10 @@ export class RestService
 			{
 
 				this.preferences = response.data[0];
+				if( !this.preferences.sat_global_declaration )
+				{
+					this.preferences.sat_global_declaration = 'PER_ORDER';
+				}
 				this.applyTheme();
 				//console.log('Preferencias en getPreferencesInfo');
 				localStorage.setItem('preferences', JSON.stringify( this.preferences ) );

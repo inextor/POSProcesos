@@ -9,7 +9,7 @@ import { BaseComponent } from '../../modules/shared/base/base.component';
 import { GetEmpty } from '../../modules/shared/GetEmpty';
 import { LoadingComponent } from '../../components/loading/loading.component';
 import { ImageUploaderComponent } from '../../components/image-uploader/image-uploader.component';
-import { SaleAgentAssignmentMode, SALE_AGENT_ASSIGNMENT_MODES, SALE_AGENT_ASSIGNMENT_MODE_LABELS, isSaleAgentAssignmentMode } from '../../modules/shared/SaleAgentAssignmentMode';
+import { SALE_AGENT_ASSIGNMENT_MODES, SALE_AGENT_ASSIGNMENT_MODE_LABELS } from '../../modules/shared/SaleAgentAssignmentMode';
 
 @Component({
 	selector: 'app-save-preferences',
@@ -24,8 +24,7 @@ export class SavePreferencesComponent extends BaseComponent implements OnInit
 	rest_preferences:RestSimple<Preferences> = this.rest.initRestSimple<Preferences>('preferences');
 	sale_agent_modes = SALE_AGENT_ASSIGNMENT_MODES;
 	sale_agent_mode_labels = SALE_AGENT_ASSIGNMENT_MODE_LABELS;
-	sale_agent_assignment_mode_supported = true;
-	original_sale_agent_assignment_mode:SaleAgentAssignmentMode | undefined = undefined;
+	original_sale_agent_assignment_mode:Preferences['sale_agent_assignment_mode'] = undefined;
 	charts_colors = '';
 
 	ngOnInit():void
@@ -45,21 +44,12 @@ export class SavePreferencesComponent extends BaseComponent implements OnInit
 					this.preferences = result.preferences.data[0];
 					this.rest.preferences = result.preferences.data[0];
 					this.charts_colors = this.preferences.charts_colors ?? '';
-					if( 'sale_agent_assignment_mode' in this.preferences && this.preferences.sale_agent_assignment_mode !== undefined )
+					this.preferences.sale_agent_assignment_mode ??= 'CLIENT_OR_CREATOR';
+					if( !SALE_AGENT_ASSIGNMENT_MODES.includes(this.preferences.sale_agent_assignment_mode) )
 					{
-						this.sale_agent_assignment_mode_supported = true;
-						this.original_sale_agent_assignment_mode = this.preferences.sale_agent_assignment_mode;
-						if( !isSaleAgentAssignmentMode(this.preferences.sale_agent_assignment_mode) )
-						{
-							this.preferences.sale_agent_assignment_mode = 'CLIENT_OR_CREATOR';
-						}
-					}
-					else
-					{
-						this.sale_agent_assignment_mode_supported = false;
-						this.original_sale_agent_assignment_mode = undefined;
 						this.preferences.sale_agent_assignment_mode = 'CLIENT_OR_CREATOR';
 					}
+					this.original_sale_agent_assignment_mode = this.preferences.sale_agent_assignment_mode;
 					this.menuBackgroundTypeChange(this.preferences.menu_background_type);
 				}
 			},
@@ -69,14 +59,8 @@ export class SavePreferencesComponent extends BaseComponent implements OnInit
 
 	save():void
 	{
-		if( this.sale_agent_assignment_mode_supported && !isSaleAgentAssignmentMode(this.preferences.sale_agent_assignment_mode) )
-		{
-			this.showError('sale_agent_assignment_mode debe ser CLIENT_OR_CREATOR, ORDER_CREATOR o NEVER');
-			return;
-		}
-		let new_mode = this.preferences.sale_agent_assignment_mode;
-		let old_mode = this.original_sale_agent_assignment_mode;
-		if( this.sale_agent_assignment_mode_supported && new_mode && old_mode && new_mode !== old_mode )
+		this.preferences.sale_agent_assignment_mode ??= 'CLIENT_OR_CREATOR';
+		if( this.original_sale_agent_assignment_mode && this.preferences.sale_agent_assignment_mode !== this.original_sale_agent_assignment_mode )
 		{
 			this.is_loading = true;
 			this.subs.sink = this.confirmation.showConfirmAlert(this.preferences, 'Cambiar asignación de agente', 'Esto afecta la asignación de agentes y comisiones de ventas sin agente asignado.').pipe
@@ -105,7 +89,6 @@ export class SavePreferencesComponent extends BaseComponent implements OnInit
 		this.rest.applyTheme();
 		localStorage.setItem('preferences', JSON.stringify(response));
 		this.original_sale_agent_assignment_mode = response.sale_agent_assignment_mode;
-		this.sale_agent_assignment_mode_supported = 'sale_agent_assignment_mode' in response;
 		this.showSuccess('Las preferencias se actualizaron exitosamente');
 	}
 

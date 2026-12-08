@@ -747,7 +747,8 @@ export class GetEmpty
 			reservations_enabled:0,
 			restaurant_enabled:0,
 			user_attachments:"DISABLED",
-			default_cash_close_type:"SIMPLE"
+			default_cash_close_type:"SIMPLE",
+			sat_global_declaration:'PER_ORDER'
 		};
 	}
 

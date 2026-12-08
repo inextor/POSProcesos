@@ -94,6 +94,7 @@ export function preferences(): Preferences {
 		user_attachments: "DISABLED",
 		default_cash_close_type: "SIMPLE",
 		sale_agent_assignment_mode: 'CLIENT_OR_CREATOR',
+		sat_global_declaration: 'PER_ORDER',
 		quote_options_enabled: 0,
 		quote_agent_footer_enabled: 0
 	};

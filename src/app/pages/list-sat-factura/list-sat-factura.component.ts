@@ -307,7 +307,7 @@ export class ListSatFacturaComponent extends BaseComponent implements OnInit
 	{
 		this.is_loading = true;
 
-		this.subs.sink = this.rest.update('replayFactura', { id: sat_factura.id })
+		this.subs.sink = this.rest.replayFactura(sat_factura.id)
 			.subscribe
 			({
 				next: (sat_factura2: any) =>

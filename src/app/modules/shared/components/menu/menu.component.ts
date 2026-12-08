@@ -48,6 +48,7 @@ export class MenuComponent extends BaseComponent
 
 	ngOnInit()
 	{
+		this.rest.getPreferencesInfo().catch((error) => this.showError(error));
 
 		this.sink = this.getParamsAndQueriesObservable()
 		.subscribe((params:any)=>

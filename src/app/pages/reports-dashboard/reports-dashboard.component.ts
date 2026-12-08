@@ -27,6 +27,7 @@ export class ReportsDashboardComponent extends BaseComponent {
 
 	ngOnInit() {
 		this.setTitle('Reportes');
+		this.rest.getPreferencesInfo().catch((error) => this.showError(error));
 		this.loadBankAccounts();
 	}
 

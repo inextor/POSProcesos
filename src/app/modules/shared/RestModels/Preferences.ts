@@ -94,6 +94,7 @@ export interface Preferences {
   order_attachment_enabled?: number;
   funeraria_enabled?: number;
   sale_agent_assignment_mode?: 'CLIENT_OR_CREATOR' | 'ORDER_CREATOR' | 'NEVER';
+  sat_global_declaration: 'PER_ITEM' | 'PER_ORDER';
   quote_options_enabled?: number;
   quote_agent_footer_enabled?: number;
 }

@@ -4,7 +4,7 @@ import { BaseComponent } from '../../modules/shared/base/base.component';
 import { Rest, SearchObject } from '../../modules/shared/services/Rest';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { forkJoin, mergeMap, of, Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
+import { forkJoin, mergeMap, of, Subject, debounceTime, distinctUntilChanged, switchMap, map } from 'rxjs';
 import { GetEmpty } from '../../modules/shared/GetEmpty';
 import { Item_Online } from '../../modules/shared/RestModels/Item_Online';
 import { Category, Item, Store } from '../../modules/shared/RestModels';
@@ -14,16 +14,16 @@ import { ItemInfo } from '../../modules/shared/Models';
 interface CItemOnline
 {
 	item_online:Item_Online;
-	item_info:ItemInfo;
-	store:Store;
+	item_info:ItemInfo | null;
+	store:Store | null;
 }
 
 @Component({
-	selector: 'app-list-item-online',
-	templateUrl: './list-item-online.component.html',
-	styleUrls: ['./list-item-online.component.css'],
-	standalone: true,
-	imports: [CommonModule, FormsModule, RouterLink]
+selector: 'app-list-item-online',
+templateUrl: './list-item-online.component.html',
+styleUrls: ['./list-item-online.component.css'],
+standalone: true,
+imports: [CommonModule, FormsModule, RouterLink]
 })
 export class ListItemOnlineComponent extends BaseComponent implements OnInit {
 
@@ -44,8 +44,17 @@ export class ListItemOnlineComponent extends BaseComponent implements OnInit {
 	selected_item: ItemInfo | null = null;
 	private search_subject: Subject<string> = new Subject<string>();
 
+	// Filter variables (item search by name + store select)
+	filter_item_name: string = '';
+	filter_item_list: ItemInfo[] = [];
+	filter_selected_item: ItemInfo | null = null;
+	filter_store_id: string = '';
+	private filter_search_subject: Subject<string> = new Subject<string>();
+
 	ngOnInit()
 	{
+		this.path = '/list-item-online';
+		this.setTitle('Articulos disponibles en línea');
 		this.subs.sink = this.getQueryParamObservable().pipe
 		(
 			mergeMap(([query_params,param_map]) =>
@@ -54,17 +63,15 @@ export class ListItemOnlineComponent extends BaseComponent implements OnInit {
 					? of({ data:this.store_list, total: this.store_list.length })
 					: this.rest_store.search({ limit:9999999, eq: { status: 'ACTIVE' } });
 
-				let item_relation = this.rest_item_info.getRelation('item_id');
-				item_relation.source_field = 'item_id';
-				item_relation.target_field = 'id';
-				item_relation.target_obj = 'item';
+				let item_relation = this.buildItemRelation();
 
 				let relations = [ this.rest_store.getRelation('store_id'), item_relation ];
-				let search_object = this.rest_item_online.getSearchObject( query_params );
+				this.search_object = this.rest_item_online.getSearchObject( query_params );
+				this.syncFilterFromUrl();
 
 				return forkJoin
 				({
-					item_online: this.rest_item_online.searchWithRelations( search_object, relations ),
+					item_online: this.rest_item_online.searchWithRelations( this.search_object, relations ),
 					stores: stores
 				})
 			})
@@ -75,6 +82,7 @@ export class ListItemOnlineComponent extends BaseComponent implements OnInit {
 			{
 				this.store_list = response.stores.data;
 				this.items = response.item_online.data as CItemOnline[];
+				this.resolveFilterItemName();
 			},
 			error: (error) =>
 			{
@@ -106,6 +114,122 @@ export class ListItemOnlineComponent extends BaseComponent implements OnInit {
 				this.showError(error);
 			}
 		});
+
+		// Filter item search on the item_online path (by name) with debounce.
+		// item_online has no name column, so names are matched client-side
+		// over the resolved item relation.
+		this.subs.sink = this.filter_search_subject.pipe(
+			debounceTime(300),
+			distinctUntilChanged(),
+			switchMap(searchTerm => {
+				if (searchTerm.length < 2) {
+					this.filter_item_list = [];
+					return of({ data: [] as ItemInfo[], total: 0 });
+				}
+				let search_obj: Partial<SearchObject<Item_Online>> = { limit: 999999 };
+				if (this.filter_store_id !== '') {
+					search_obj.eq = { store_id: parseInt(this.filter_store_id, 10) };
+				}
+				return this.rest_item_online.searchWithRelations(search_obj, [this.buildItemRelation()]).pipe(
+					map((response) => {
+						let term = searchTerm.trim().toLowerCase();
+						let seen_ids: number[] = [];
+						let matches = (response.data as CItemOnline[])
+							.map((row) => row.item_info)
+							.filter((item_info): item_info is ItemInfo => {
+								if (item_info == null || item_info.item == null) {
+									return false;
+								}
+								if (!item_info.item.name.toLowerCase().includes(term)) {
+									return false;
+								}
+								if (seen_ids.includes(item_info.item.id)) {
+									return false;
+								}
+								seen_ids.push(item_info.item.id);
+								return true;
+							})
+							.slice(0, 5);
+						return { data: matches, total: matches.length };
+					})
+				);
+			})
+		).subscribe({
+			next: (response) => {
+				this.filter_item_list = response.data;
+			},
+			error: (error) => {
+				this.showError(error);
+			}
+		});
+	}
+
+	buildItemRelation()
+	{
+		let item_relation = this.rest_item_info.getRelation('item_id');
+		item_relation.source_field = 'item_id';
+		item_relation.target_field = 'id';
+		item_relation.target_obj = 'item';
+		return item_relation;
+	}
+
+	syncFilterFromUrl(): void
+	{
+		this.filter_store_id = this.search_object.eq.store_id != null ? '' + this.search_object.eq.store_id : '';
+		if (this.search_object.eq.item_id == null)
+		{
+			this.filter_selected_item = null;
+			this.filter_item_name = '';
+			this.filter_item_list = [];
+		}
+	}
+
+	resolveFilterItemName(): void
+	{
+		let item_id = this.search_object.eq.item_id;
+		if (item_id == null || this.filter_selected_item != null)
+		{
+			return;
+		}
+		this.subs.sink = this.rest_item_info.get(item_id).subscribe({
+			next: (response) => {
+				this.filter_selected_item = response;
+				this.filter_item_name = response.item.name;
+				this.filter_item_list = [];
+			},
+			error: () => {
+				this.filter_selected_item = null;
+				this.filter_item_name = '';
+			}
+		});
+	}
+
+	onFilterSearchInput(): void
+	{
+		this.filter_selected_item = null;
+		this.filter_search_subject.next(this.filter_item_name);
+	}
+
+	selectFilterItem(item_info: ItemInfo): void
+	{
+		this.filter_selected_item = item_info;
+		this.filter_item_name = item_info.item.name;
+		this.filter_item_list = [];
+	}
+
+	clearFilterItem(): void
+	{
+		this.filter_selected_item = null;
+		this.filter_item_name = '';
+		this.filter_item_list = [];
+	}
+
+	searchFilter(): void
+	{
+		this.search_object.eq.item_id = this.filter_selected_item?.item.id ?? undefined;
+		this.search_object.eq.store_id = this.filter_store_id === '' ? undefined : parseInt(this.filter_store_id, 10);
+		this.search_object.page = 0;
+		this.search(this.search_object);
 	}
 
 	openModal()

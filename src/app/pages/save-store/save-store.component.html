@@ -226,13 +226,9 @@ Guardar
 <h2 class="my-3">Configuración Lugar</h2>
 <div class="card p-3 my-3">
 <div class="row">
-<div class="col-6">
-<label class="">Latitude</label>
-<input type="number" name="lat" step="any" [(ngModel)]="store.lat" class="form-control">
-</div>
-<div class="col-6">
-<label class="">Longitude</label>
-<input type="number" name="lng" step="any" [(ngModel)]="store.lng" class="form-control">
+<div class="col-12">
+<label class="">Coordenadas GPS (latitud, longitud)</label>
+<input type="text" name="coordinates" [(ngModel)]="coordinates" placeholder="31.8491003, -116.6093099" class="form-control">
 </div>
 </div>
 </div>

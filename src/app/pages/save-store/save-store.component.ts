@@ -22,6 +22,7 @@ export class SaveStoreComponent extends BaseComponent implements OnInit {
 	price_list_array: Price_List[] = [];
 	billing_data_array: Billing_Data[] = [];
 	print_receipt: string = '';
+	coordinates: string = '';
 
 	rest_store: RestSimple<Store> = this.rest.initRestSimple<Store>('store');
 	rest_price_list: RestSimple<Price_List> = this.rest.initRestSimple<Price_List>('price_list');
@@ -49,6 +50,7 @@ export class SaveStoreComponent extends BaseComponent implements OnInit {
 				this.is_loading = false;
 				this.store = response.store;
 				this.print_receipt = this.store.print_receipt ? '' + this.store.print_receipt : '';
+				this.coordinates = this.store.lat != null && this.store.lng != null ? this.store.lat + ',' + this.store.lng : '';
 
 				this.price_list_array = response.price_list.data;
 				this.billing_data_array = response.billing_data.data;
@@ -68,6 +70,10 @@ export class SaveStoreComponent extends BaseComponent implements OnInit {
 
 	save()
 	{
+		if (!this.extractCoordinates())
+		{
+			return;
+		}
 		this.is_loading = true;
 		let obs = this.store.id
 			? this.rest_store.update(this.store)
@@ -88,6 +94,38 @@ export class SaveStoreComponent extends BaseComponent implements OnInit {
 				this.rest.showError(error);
 			}
 		});
+	}
+
+	extractCoordinates(): boolean
+	{
+		let coordinates_trimmed = this.coordinates.trim();
+		if (coordinates_trimmed == '')
+		{
+			this.store.lat = null;
+			this.store.lng = null;
+			return true;
+		}
+		let coordinates_parts = coordinates_trimmed.split(',');
+		if (coordinates_parts.length != 2)
+		{
+			this.showError('Las coordenadas deben tener el formato latitud, longitud (ej: 31.8491003, -116.6093099)');
+			return false;
+		}
+		let lat = parseFloat(coordinates_parts[0]);
+		let lng = parseFloat(coordinates_parts[1]);
+		if (isNaN(lat) || isNaN(lng))
+		{
+			this.showError('Las coordenadas deben tener el formato latitud, longitud (ej: 31.8491003, -116.6093099)');
+			return false;
+		}
+		if (lat < -90 || lat > 90 || lng < -180 || lng > 180)
+		{
+			this.showError('La latitud debe estar entre -90 y 90 y la longitud entre -180 y 180');
+			return false;
+		}
+		this.store.lat = lat;
+		this.store.lng = lng;
+		return true;
 	}
 
 	printReceiptChange(str_val: string)

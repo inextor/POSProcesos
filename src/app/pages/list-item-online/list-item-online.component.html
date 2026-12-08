@@ -2,27 +2,50 @@
 	<h1 class="my-3">Articulos disponibles en línea</h1>
 	<button (click)="openModal()" class="btn btn-primary mb-3">Add New</button>
 
-	<div class="card-body">
-		<form (submit)="search()" class="mb-3">
-			<div class="row">
-				<div class="col-md-4">
-					<div class="form-group">
-						<label for="item_id">Item ID</label>
-						<input type="number" class="form-control" id="item_id" name="item_id" [(ngModel)]="search_object.eq.item_id">
+	<div class="card p-3 mb-3">
+		<form (ngSubmit)="searchFilter()">
+			<div class="row align-items-end">
+				<div class="col-md-5">
+					<div class="form-group mb-0">
+						<label>Artículo</label>
+						<input type="text" class="form-control" name="filter_item_name" [(ngModel)]="filter_item_name" (ngModelChange)="onFilterSearchInput()" placeholder="Buscar por nombre..." autocomplete="off">
 					</div>
+					@if (filter_item_list.length > 0 && !filter_selected_item) {
+						<div class="list-group mt-1">
+							@for (item_info of filter_item_list; track item_info.item.id) {
+								<button type="button" class="list-group-item list-group-item-action" (click)="selectFilterItem(item_info)">
+									<span>{{ item_info.item.name }}</span>
+									<small class="text-muted d-block">ID: {{ item_info.item.id }}</small>
+								</button>
+							}
+						</div>
+					}
+					@if (filter_selected_item) {
+						<div class="alert alert-success mt-1 mb-0 py-1 px-2 d-flex justify-content-between align-items-center">
+							<span>{{ filter_selected_item.item.name }}</span>
+							<button type="button" class="btn btn-sm btn-outline-secondary" (click)="clearFilterItem()">Cambiar</button>
+						</div>
+					}
 				</div>
 				<div class="col-md-4">
-					<div class="form-group">
-						<label for="store_id">Store ID</label>
-						<input type="number" class="form-control" id="store_id" name="store_id" [(ngModel)]="search_object.eq.store_id">
+					<div class="form-group mb-0">
+						<label>Sucursal</label>
+						<select name="filter_store_id" class="form-control" [(ngModel)]="filter_store_id">
+							<option value="">Todas</option>
+							@for (store of store_list; track store.id) {
+								<option [value]="store.id">{{ store.name }}</option>
+							}
+						</select>
 					</div>
 				</div>
-				<div class="col-md-4">
-					<button type="submit" class="btn btn-primary mt-4">Search</button>
+				<div class="col-md-3">
+					<button type="submit" class="btn btn-primary w-100">Buscar</button>
 				</div>
 			</div>
 		</form>
+	</div>
 
+	<div class="card-body">
 		<div class="table-responsive">
 			<table class="table table-bordered table-striped">
 				<thead>
@@ -39,8 +62,8 @@
 					<tr *ngFor="let i of items">
 						<td>{{ i.item_online.id }}</td>
 						<td>{{ i.item_online.item_id }}</td>
-						<td>{{ i.item_info.item.name }}</td>
-						<td>{{ i.store.name}}</td>
+						<td>{{ i.item_info?.item?.name }}</td>
+						<td>{{ i.store?.name }}</td>
 						<td>{{ i.item_online.preference }}</td>
 						<td>
 							<a [routerLink]="['/edit-item-online', i.item_online.id]" class="btn btn-sm btn-warning">Edit</a>

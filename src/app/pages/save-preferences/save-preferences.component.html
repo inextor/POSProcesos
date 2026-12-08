@@ -501,17 +501,12 @@
 </div>
 <div class="col-12 form-group">
 <label>Asignación automática de agente en ventas</label>
-<select name="sale_agent_assignment_mode" [(ngModel)]="preferences.sale_agent_assignment_mode" class="form-control" [disabled]="!sale_agent_assignment_mode_supported" required>
+<select name="sale_agent_assignment_mode" [(ngModel)]="preferences.sale_agent_assignment_mode" class="form-control" required>
 @for (mode of sale_agent_modes; track mode) {
 <option [value]="mode">{{sale_agent_mode_labels[mode]}}</option>
 }
 </select>
-@if (!sale_agent_assignment_mode_supported) {
-<small class="text-muted">No disponible hasta migrar la base de datos (sale_agent_assignment_mode).</small>
-}
-@if (sale_agent_assignment_mode_supported) {
 <small class="text-muted">Afecta a todas las tiendas. Cambiar afecta comisiones de ventas sin agente asignado.</small>
-}
 </div>
 </div>
 </div>
