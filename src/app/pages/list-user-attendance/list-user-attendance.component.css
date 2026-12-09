@@ -1,0 +1,14 @@
+.attendance-table .name-column
+{
+	min-width: 160px;
+}
+
+.attendance-table .day-column
+{
+	min-width: 110px;
+}
+
+.attendance-table thead th
+{
+	white-space: nowrap;
+}
