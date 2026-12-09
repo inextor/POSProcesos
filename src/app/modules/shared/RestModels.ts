@@ -167,6 +167,7 @@ export * from './RestModels/User';
 export * from './RestModels/Withdrawal';
 export * from './RestModels/Work_Log_Rules';
 export * from './RestModels/Work_Log';
+export * from './RestModels/Cloudkron_Attendance';
 export * from './RestModels/Workshift';
 export * from './RestModels/Transformation';
 export * from './RestModels/Transformation_Input';

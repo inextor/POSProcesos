@@ -1,7 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { BaseComponent } from '../../modules/shared/base/base.component';
 import { CommonModule } from '@angular/common';
-import { Item, Price, Production, Production_Area, User, User_Extra_Fields, Work_Log, Work_Log_Rules } from '../../modules/shared/RestModels';
+import { Cloudkron_Attendance, Item, Price, Production, Production_Area, User, User_Extra_Fields, Work_Log, Work_Log_Rules } from '../../modules/shared/RestModels';
+import { syncCloudkron } from '../../modules/shared/CloudkronSync';
 import { Utils } from '../../modules/shared/Utils';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, mergeMap, of } from 'rxjs';
@@ -23,6 +24,11 @@ interface CUser_production_report
 	work_log_array:Work_Log[];
 	total_hours:number;
 	total_extra_hours:number;
+	//Precalculados para la plantilla: horas como CloudKron (7 h 56 min) y de cuando a cuando
+	//fue la jornada, para que se vea que el turno de noche cae en el dia en que termino.
+	hours_display:string;
+	extra_hours_display:string;
+	jornada_display:string;
 	production_qty:number;
 	cost:number;
 	json_values:Record<string,any>;
@@ -59,6 +65,9 @@ export class SaveProductionPaymentComponent extends BaseComponent implements OnI
 	rest_work_log_rules:RestSimple<Work_Log_Rules> = this.rest.initRestSimple('work_log_rules');
 	rest_user_extra_fields:RestSimple<User_Extra_Fields> = this.rest.initRestSimple('user_extra_fields');
 	rest_production_area:RestSimple<Production_Area> = this.rest.initRestSimple('production_area');
+	rest_cloudkron:RestSimple<Cloudkron_Attendance> = this.rest.initRestSimple('cloudkron_sync');
+	//Si el sync con CloudKron fallo se avisa arriba del detalle: se calcula con lo que haya
+	cloudkron_warning:string = '';
 
 	production_area_list:Production_Area[] = [];
 	production_area_id:number | null = null;
@@ -183,14 +192,28 @@ export class SaveProductionPaymentComponent extends BaseComponent implements OnI
 				//url en performSearch; la consulta va con el filtro ya resuelto.
 				let work_log_search = { ...this.search_work_log_obj, search_extra: { production_area_id: area_filter } };
 
-				return forkJoin({
-					production: has_area_selected ? this.rest_production.search(search_production_obj) : empty_production,
-					work_log: has_area_selected ? this.rest_work_log.search(work_log_search) : empty_work_log,
-					work_log_rules: this.rest_work_log_rules.search({}),
-					production_area: this.show_production_area_filter
-						? this.rest_production_area.search({ eq: { status: 'ACTIVE' }, limit: 9999, sort_order: ['name_ASC'] })
-						: of(null)
-				});
+				//Con CloudKron la asistencia (work_log) se trae del reloj ANTES de calcular: asi
+				//nunca se paga con asistencia vieja. Sin CloudKron el back responde connected:false.
+				let cloudkron_sync = has_area_selected
+					? syncCloudkron( this.rest_cloudkron, this.start_date, this.end_date )
+					: of({ connected: false, error: '' });
+
+				return cloudkron_sync.pipe
+				(
+					mergeMap((sync_result)=>
+					{
+						this.cloudkron_warning = sync_result.error;
+
+						return forkJoin({
+							production: has_area_selected ? this.rest_production.search(search_production_obj) : empty_production,
+							work_log: has_area_selected ? this.rest_work_log.search(work_log_search) : empty_work_log,
+							work_log_rules: this.rest_work_log_rules.search({}),
+							production_area: this.show_production_area_filter
+								? this.rest_production_area.search({ eq: { status: 'ACTIVE' }, limit: 9999, sort_order: ['name_ASC'] })
+								: of(null)
+						});
+					})
+				);
 			}),
 			mergeMap((result)=>
 			{
@@ -563,6 +586,9 @@ export class SaveProductionPaymentComponent extends BaseComponent implements OnI
 			work_log_array: user_work_log_array,
 			total_hours,
 			total_extra_hours,
+			hours_display: this.getHoursDisplay( total_hours ),
+			extra_hours_display: this.getHoursDisplay( total_extra_hours ),
+			jornada_display: this.getJornadaDisplay( user_work_log_array ),
 			production_qty,
 			cost,
 			json_values,
@@ -571,6 +597,50 @@ export class SaveProductionPaymentComponent extends BaseComponent implements OnI
 			is_last_of_user: false,
 			user_subtotal: 0
 		};
+	}
+
+	//7.94 => "7 h 56 min", igual que el panel de CloudKron
+	getHoursDisplay(hours:number):string
+	{
+		let minutes = Math.round( ( hours || 0 ) * 60 );
+
+		if( minutes == 0 )
+			return '0';
+
+		return Math.floor( minutes / 60 )+' h '+Utils.zero( minutes % 60 )+' min';
+	}
+
+	//"jue 3, 9:51 pm → vie 4, 4:03 am" (de noche) o "vie 4, 5:00 am → 1:05 pm" (mismo dia)
+	getJornadaDisplay(work_log_array:Work_Log[]):string
+	{
+		let start_array = work_log_array.filter((work_log)=>work_log.start_timestamp).map((work_log)=>new Date( work_log.start_timestamp as Date ).getTime());
+		let end_array = work_log_array.filter((work_log)=>work_log.end_timestamp).map((work_log)=>new Date( work_log.end_timestamp as Date ).getTime());
+
+		if( !start_array.length )
+			return '';
+
+		let start = new Date( Math.min( ...start_array ) );
+		let start_display = this.getDayDisplay( start )+', '+this.getTimeDisplay( start );
+
+		if( !end_array.length )
+			return start_display+' → ?';
+
+		let end = new Date( Math.max( ...end_array ) );
+		let same_day = Utils.areSameDay( start, end );
+
+		return start_display+' → '+( same_day ? '' : this.getDayDisplay( end )+', ' )+this.getTimeDisplay( end );
+	}
+
+	getDayDisplay(date:Date):string
+	{
+		return 'dom,lun,mar,mié,jue,vie,sáb'.split(',')[ date.getDay() ]+' '+date.getDate();
+	}
+
+	getTimeDisplay(date:Date):string
+	{
+		let hour = date.getHours();
+		let hour_12 = hour % 12 == 0 ? 12 : hour % 12;
+		return hour_12+':'+Utils.zero( date.getMinutes() )+' '+( hour >= 12 ? 'pm' : 'am' );
 	}
 
 	getWorkLogDate(work_log:Work_Log):string
