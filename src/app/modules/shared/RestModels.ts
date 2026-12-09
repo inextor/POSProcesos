@@ -162,6 +162,7 @@ export * from './RestModels/Unidad_Medida_Sat';
 export * from './RestModels/User_Attachment';
 export * from './RestModels/User_Extra_Fields';
 export * from './RestModels/User_Permission';
+export * from './RestModels/User_Storage';
 export * from './RestModels/User';
 export * from './RestModels/Withdrawal';
 export * from './RestModels/Work_Log_Rules';

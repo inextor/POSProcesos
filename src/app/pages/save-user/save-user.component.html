@@ -1,0 +1,838 @@
+<div class="container-fluid">
+	<h1 class="my-3">
+		{{user.id ? 'Actualizar' : 'Agregar'}} Usuario
+	</h1>
+	<app-loading [is_loading]="is_loading"></app-loading>
+	<form (ngSubmit)="save($event)" ngNativeValidate name="save-user-form">
+		<div class="row mt-3">
+			<div class="col-12 col-md-8">
+				<h4>
+					Información básica
+				</h4>
+				<div class="card p-3">
+					<div class="row p-3 align-items-top">
+						<div class="col-4 col-md-2 col-lg-1 control-group d-flex flex-column justify-content-center align-items-center">
+							<label>
+								Imagen
+							</label>
+							<div class="w-50">
+								<app-image-uploader [(image)]="user.image_id"></app-image-uploader>
+							</div>
+						</div>
+						<div class="col-9 col-md-10 col-lg-11">
+							<div class="row">
+								<div class="col-12 col-md-4">
+									<label>
+										Nombre
+									</label>
+									<input type="text" name="name" [(ngModel)]="user.name" class="form-control" required>
+								</div>
+								<div class="col-12 col-md-4">
+									<label>
+										Usuario
+									</label>
+									<input type="text" name="email" [(ngModel)]="user.email" class="form-control" required>
+								</div>
+								<div class="col-12 col-md-4">
+									<label>
+										Teléfono
+									</label>
+									<input type="text" name="phone" [(ngModel)]="user.phone" class="form-control">
+								</div>
+								<div class="col-12 col-md-4">
+									<label>
+										Contraseña
+									</label>
+									<div class="input-group">
+										<input [type]="password_type" name="password" [(ngModel)]="user.password" class="form-control" required>
+										<div class="input-group-text">
+											<input class="form-check-input mt-0" type="checkbox" value="" aria-label="Mostrar Password" (click)="togglePasswordType($event)">
+										</div>
+									</div>
+								</div>
+								@if (rest.user_permission.add_user) {
+									<div class="col-12 col-md-4 form-group">
+										<label>
+											Sucursal
+										</label>
+										<select name="store_id" [(ngModel)]="user.store_id" (ngModelChange)="onStoreChange()" class="form-control" required>
+											<option [ngValue]="null">Seleccionar</option>
+											@for (store of store_array; track store.id) {
+												<option [ngValue]="store.id">
+													{{store.name | titlecase}}
+												</option>
+											}
+										</select>
+									</div>
+								}
+								@if (rest.user_permission.add_user && role_array.length) {
+									<div class="col-12 col-md-4 form-group">
+										<label>
+											Role
+										</label>
+										<select name="role_id" [(ngModel)]="user.role_id" class="form-control" required>
+											<option [ngValue]="null">Seleccionar</option>
+											@for (role of role_array; track role.id) {
+												<option [ngValue]="role.id">
+													{{role.name | titlecase}}
+												</option>
+											}
+										</select>
+									</div>
+								}
+								@if (rest.user_permission.add_user) {
+									<div class="col-12 col-md-4 form-group">
+										<label>
+											Impresora USB
+										</label>
+										<select name="printer_id" [(ngModel)]="user.printer_id" class="form-control">
+											<option [ngValue]="null">Ninguna</option>
+											@for (printer of printer_array; track printer.id) {
+												<option [ngValue]="printer.id">
+													{{printer.name}}
+												</option>
+											}
+										</select>
+									</div>
+								}
+								@if (rest.user_permission.add_user) {
+									<div class="col-12 col-md-4 form-group">
+										<label>
+											Tipo de entrada
+										</label>
+										<select name="default_input_type" [(ngModel)]="user_permission.default_input_type" class="form-control">
+											<option [ngValue]="null">(Usar global)</option>
+											<option [ngValue]="'TACTILE'">Táctil</option>
+											<option [ngValue]="'KEYBOARD'">Teclado</option>
+										</select>
+									</div>
+								}
+								<div class="col-12 col-md-4 text-end">
+									<label>
+										&nbsp;
+									</label>
+									<div>
+										<button type="submit" [disabled]="is_loading" class="btn btn-primary w-100">
+											<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" width="1.3em" height="1.3em" preserveAspectRatio="xMidYMid meet" viewBox="0 0 20 20"><path d="M15.173 2H4c-1.101 0-2 .9-2 2v12c0 1.1.899 2 2 2h12c1.101 0 2-.9 2-2V5.127L15.173 2zM14 8c0 .549-.45 1-1 1H7c-.55 0-1-.451-1-1V3h8v5zm-1-4h-2v4h2V4z" fill="currentColor"/></svg>
+											Guardar
+										</button>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			@if (user.id) {
+				<div class="col-12 col-md-4">
+					<h4>
+						Almacenes asignados
+					</h4>
+					<div class="card p-3">
+						<div class="row">
+							<div class="col-12 mb-3">
+								<label class="form-label">
+									Agregar Almacén
+								</label>
+								<div class="input-group">
+									<select name="new_storage_id" [(ngModel)]="new_user_storage.storage_id" class="form-control">
+										<option [ngValue]="0">Seleccionar Almacén</option>
+										@for (storage of all_storage_array; track storage.id) {
+											<option [ngValue]="storage.id">
+												{{storage.name | titlecase}}
+											</option>
+										}
+									</select>
+									<button class="btn btn-primary" type="button" (click)="addStorage()" [disabled]="is_loading || !new_user_storage.storage_id">
+										<svg xmlns="http://www.w3.org/2000/svg" width="1.2em" height="1.2em" viewBox="0 0 24 24"><path fill="currentColor" d="M11 13H5v-2h6V5h2v6h6v2h-6v6h-2z"/></svg>
+									</button>
+								</div>
+							</div>
+							<div class="col-12">
+								@if (user_storage_array.length > 0) {
+									<div class="list-group list-group-flush border rounded overflow-hidden">
+										@for (user_storage of user_storage_array; track user_storage.user_storage.id) {
+											<div class="list-group-item d-flex justify-content-between align-items-center">
+												<span class="text-truncate me-2">
+													{{user_storage.storage_name_display | titlecase}}
+												</span>
+												<button class="btn btn-sm btn-outline-danger border-0" type="button" (click)="deleteStorage(user_storage.user_storage)" [disabled]="is_loading" title="Eliminar asignación">
+													<svg xmlns="http://www.w3.org/2000/svg" width="1.2em" height="1.2em" viewBox="0 0 24 24"><path fill="currentColor" d="M19 4h-3.5l-1-1h-5l-1 1H5v2h14M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6z"/></svg>
+												</button>
+											</div>
+										}
+									</div>
+								}
+								@if (user_storage_array.length == 0) {
+									<div class="alert alert-light border text-center py-3 mb-0">
+										<p class="text-muted small mb-0">
+											Sin almacenes asignados
+										</p>
+									</div>
+								}
+							</div>
+						</div>
+					</div>
+				</div>
+			}
+			@if (rest.user_permission.add_user) {
+				<div class="col-12 col-md-6 col-lg-3 mt-3">
+					<h4>
+						Gastos
+					</h4>
+					<div class="card p-3">
+						<div class="row">
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleAll(gastos_permissions)" class="form-check-input" [checked]="user_permission.pay_bills == 1 && user_permission.add_bills == 1 && user_permission.approve_bill_payments == 1">
+									Aplicar todo
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('pay_bills')" class="form-check-input" [checked]="user_permission.pay_bills == 1">
+									Pagar Gastos
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('add_bills')" class="form-check-input" [checked]="user_permission.add_bills == 1">
+									Agregar Gastos
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('approve_bill_payments')" class="form-check-input" [checked]="user_permission.approve_bill_payments == 1">
+									Aprobar Gastos
+								</label>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="col-12 col-md-6 col-lg-3 mt-3">
+					<h4>
+						Precios
+					</h4>
+					<div class="card p-3">
+						<div class="row">
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleAll(precios_permissions)" class="form-check-input" [checked]="user_permission.store_prices == 1 && user_permission.global_prices == 1 && user_permission.price_types == 1 && user_permission.change_client_prices == 1 && user_permission.add_item_points && user_permission.add_offers">
+									Aplicar todo
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('store_prices')" class="form-check-input" [checked]="user_permission.store_prices == 1">
+									Cambiar Precios de Sucursal
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('global_prices')" class="form-check-input" [checked]="user_permission.global_prices == 1">
+									Editar Precios Globales
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('price_types')" class="form-check-input" [checked]="user_permission.price_types == 1">
+									Editar Tipos De precios
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('add_offers')" class="form-check-input" [checked]="user_permission.add_offers == 1">
+									Agregar Offertas
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('add_item_points')" class="form-check-input" [checked]="user_permission.add_item_points == 1">
+									Puntos x Artículo
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('change_client_prices')" class="form-check-input" [checked]="user_permission.change_client_prices == 1">
+									Seleccionar lista de precios en Punto de venta
+								</label>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="col-12 col-md-6 col-lg-3 mt-3">
+					<h4>
+						Inventarios
+					</h4>
+					<div class="card p-3">
+						<div class="row">
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleAll(inventarios_permission)" class="form-check-input" [checked]="user_permission.add_items == 1 && user_permission.view_stock == 1 && user_permission.add_stock == 1 && user_permission.global_add_stock == 1 && user_permission.stocktake == 1 && user_permission.view_global_stocktake == 1 && user_permission.add_consumptions == 1">
+									Aplicar todo
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('add_items')" class="form-check-input" [checked]="user_permission.add_items == 1">
+									Agregar Artículos y Categorias
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('view_stock')" class="form-check-input" [checked]="user_permission.view_stock == 1">
+									Ver Inventarios
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('add_stock')" class="form-check-input" [checked]="user_permission.add_stock == 1">
+									Agregar/Editar Inventarios
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('global_add_stock')" class="form-check-input" [checked]="user_permission.global_add_stock == 1">
+									Agregar/Editar Inventarios Globales
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('stocktake')" class="form-check-input" [checked]="user_permission.stocktake == 1">
+									Inventariar
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('view_global_stocktake')" class="form-check-input" [checked]="user_permission.view_global_stocktake == 1">
+									Ver inventarios globales
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('add_merma')" class="form-check-input" [checked]="user_permission.add_merma == 1">
+									Agregar Artículos a Merma
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('add_consumptions')" class="form-check-input" [checked]="user_permission.add_consumptions == 1">
+									Agregar Consumos
+								</label>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="col-12 col-md-6 col-lg-3 mt-3">
+					<h4>
+						Envíos
+					</h4>
+					<div class="card p-3">
+						<div class="row">
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleAll(shipping_permissions)" class="form-check-input" [checked]="user_permission.send_shipping == 1 && user_permission.global_send_shipping == 1 && user_permission.receive_shipping == 1 && user_permission.global_receive_shipping == 1">
+									Aplicar todo
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('send_shipping')" class="form-check-input" [checked]="user_permission.send_shipping == 1">
+									Crear Envíos
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('global_send_shipping')" class="form-check-input" [checked]="user_permission.global_send_shipping == 1">
+									Crear Envíos Globales
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('receive_shipping')" class="form-check-input" [checked]="user_permission.receive_shipping == 1">
+									Recibir Envíos
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('shipment_quick_add_item')" class="form-check-input" [checked]="user_permission.shipment_quick_add_item == 1">
+									Agregado rápido de Artículos
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('global_receive_shipping')" class="form-check-input" [checked]="user_permission.global_receive_shipping == 1">
+									Recibir Envíos Globales
+								</label>
+							</div>
+							@if (user_permission.receive_shipping == 1 || user_permission.global_receive_shipping == 1) {
+								<div class="col-12 form-check form-switch pt-2">
+									<label class="form-check-label">
+										Tipo de recepción
+										<select name="receive_shipping_type" [(ngModel)]="user_permission.shipping_receive_type" class="form-control">
+											<option value="CAPTURE_QTY">Capturar cantidad</option>
+											<option value="VALIDATE">Validar</option>
+										</select>
+									</label>
+								</div>
+							}
+						</div>
+					</div>
+				</div>
+				<div class="col-12 col-md-6 col-lg-3 mt-3">
+					<h4>
+						Administración
+					</h4>
+					<div class="card p-3">
+						<div class="row">
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleAll(administracion_permissions)" class="form-check-input" [checked]="user_permission.add_user == 1 && user_permission.add_asistance && user_permission.add_bank_accounts && user_permission.view_asistance && user_permission.add_payroll && user_permission.view_payroll && user_permission.view_asistance && user_permission.add_form && user_permission.view_responses && user_permission.add_form && user_permission.preferences == 1 && user_permission.reports == 1 && user_permission.add_commandas == 1 && user_permission.currency_rates == 1 && user_permission.edit_billing_data == 1 && user_permission.add_roles && user_permission.add_accounts && user_permission.view_facturas">
+									Aplicar todo
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('add_user')" class="form-check-input" [checked]="user_permission.add_user == 1">
+									Agregar Usuarios y Sucursales
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('add_accounts')" class="form-check-input" [checked]="user_permission.add_accounts == 1">
+									Agregar Estados de cuentas
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('add_roles')" class="form-check-input" [checked]="user_permission.add_roles == 1">
+									Agregar Roles
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('add_asistance')" class="form-check-input" [checked]="user_permission.add_asistance == 1">
+									Registrar Asistencia
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('add_bank_accounts')" class="form-check-input" [checked]="user_permission.add_bank_accounts == 1">
+									Administrar cuentas de bancos
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('view_asistance')" class="form-check-input" [checked]="user_permission.view_asistance == 1">
+									Ver Asistencia
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('view_facturas')" class="form-check-input" [checked]="user_permission.view_facturas == 1">
+									Ver Facturas
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('add_payroll')" class="form-check-input" [checked]="user_permission.add_payroll == 1">
+									Registrar Nóminas
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('view_payroll')" class="form-check-input" [checked]="user_permission.view_payroll == 1">
+									Ver Nóminas
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('add_form')" class="form-check-input" [checked]="user_permission.add_form == 1">
+									Agregar Formularios
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('view_responses')" class="form-check-input" [checked]="user_permission.view_responses == 1">
+									Ver Respuestas
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('preferences')" class="form-check-input" [checked]="user_permission.preferences == 1">
+									Preferencias
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('reports')" class="form-check-input" [checked]="user_permission.reports == 1">
+									Ver Reportes
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('add_commandas')" class="form-check-input" [checked]="user_permission.add_commandas == 1">
+									Agregar comandas
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('currency_rates')" class="form-check-input" [checked]="user_permission.currency_rates == 1">
+									Tipos de cambio
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('edit_billing_data')" class="form-check-input" [checked]="user_permission.edit_billing_data == 1">
+									Datos De facturación
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('facturar_orden')" class="form-check-input" [checked]="user_permission.facturar_orden">
+									Facturar Ordenes
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('factura_global')" class="form-check-input" [checked]="user_permission.factura_global">
+									Facturacion por periodo
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('cancelar_factura')" class="form-check-input" [checked]="user_permission.cancelar_factura">
+									Cancelar Factura
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('cfdi_per_payment_enabled')" class="form-check-input" [checked]="user_permission.cfdi_per_payment_enabled">
+									Facturación por pago (PER_PAYMENT)
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('cancel_payments')" class="form-check-input" [checked]="user_permission.cancel_payments">
+									Cancelar Pagos
+								</label>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="col-12 col-md-6 col-lg-3 mt-3">
+					<h4>
+						Requisición y Ordenes de compra
+					</h4>
+					<div class="card p-3">
+						<div class="row">
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleAll(requisition_permissions)" class="form-check-input" [checked]="user_permission.add_requisition == 1 && user_permission.global_requisition == 1 && user_permission.approve_requisition == 1 && user_permission.create_requisition_from_order == 1 && user_permission.purchases == 1 && user_permission.global_purchases == 1 && user_permission.add_purchases == 1 && user_permission.edit_purchase_order_with_stock == 1 && user_permission.quotes == 1 && user_permission.add_providers == 1 && user_permission.global_requisition && user_permission.production">
+									Aplicar todo
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('add_requisition')" class="form-check-input" [checked]="user_permission.add_requisition == 1">
+									Requisiciones
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('global_requisition')" class="form-check-input" [checked]="user_permission.global_requisition == 1">
+									Requisiciones Globales
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('approve_requisition')" class="form-check-input" [checked]="user_permission.approve_requisition == 1">
+									Aprobar Requisiciones
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('create_requisition_from_order')" class="form-check-input" [checked]="user_permission.create_requisition_from_order == 1">
+									Crear Requisición Desde Orden
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('production')" class="form-check-input" [checked]="user_permission.production == 1">
+									Agregar Producción
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('purchases')" class="form-check-input" [checked]="user_permission.purchases == 1">
+									Consultar Ordenes de compra
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('global_purchases')" class="form-check-input" [checked]="user_permission.global_purchases == 1">
+									Ordenes De Compra Globales
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('add_purchases')" class="form-check-input" [checked]="user_permission.add_purchases == 1">
+									Agregar Ordenes de Compra
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('edit_purchase_order_with_stock')" class="form-check-input" [checked]="user_permission.edit_purchase_order_with_stock == 1">
+									Editar Órdenes Con Stock
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('quotes')" class="form-check-input" [checked]="user_permission.quotes == 1">
+									Cotizaciones
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('add_providers')" class="form-check-input" [checked]="user_permission.add_providers == 1">
+									Agregar Proveedores
+								</label>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="col-12 col-md-6 col-lg-3 mt-3">
+					<h4>
+						Consignaciones
+					</h4>
+					<div class="card p-3">
+						<div class="row">
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleAll(consignment_permissions)" class="form-check-input" [checked]="user_permission.add_consignment_received == 1 && user_permission.view_consignment_received == 1 && user_permission.add_consignment_delivered == 1 && user_permission.view_consignment_delivered == 1">
+									Aplicar todo
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('add_consignment_received')" class="form-check-input" [checked]="user_permission.add_consignment_received == 1">
+									Agregar consignaciones recibidas
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('view_consignment_received')" class="form-check-input" [checked]="user_permission.view_consignment_received == 1">
+									Ver consignaciones recibidas
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('add_consignment_delivered')" class="form-check-input" [checked]="user_permission.add_consignment_delivered == 1">
+									Agregar consignaciones entregadas
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('view_consignment_delivered')" class="form-check-input" [checked]="user_permission.view_consignment_delivered == 1">
+									Ver consignaciones entregadas
+								</label>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="col-12 col-md-6 col-lg-3 mt-3">
+					<h4>
+						Ordenes
+					</h4>
+					<div class="card p-3">
+						<div class="row">
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleAll(order_permissions)" class="form-check-input" [checked]="user_permission.list_orders == 1 && user_permission.advanced_order_search == 1 && user_permission.fullfill_orders == 1 && user_permission.cancel_closed_orders == 1 && user_permission.show_tables == 1 && user_permission.order_delivery == 1 && user_permission.global_order_delivery == 1 && user_permission.view_commandas == 1">
+									Aplicar todo
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('list_orders')" class="form-check-input" [checked]="user_permission.list_orders == 1">
+									Listar Ordenes
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('advanced_order_search')" class="form-check-input" [checked]="user_permission.advanced_order_search == 1">
+									Búsqueda Avanzada de ordenes de venta
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('fullfill_orders')" class="form-check-input" [checked]="user_permission.fullfill_orders == 1">
+									Surtir Ordenes
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('cancel_closed_orders')" class="form-check-input" [checked]="user_permission.cancel_closed_orders == 1">
+									Cancelar Ordenes Cerradas
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('show_tables')" class="form-check-input" [checked]="user_permission.show_tables == 1">
+									Mostrar Mesas
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('order_delivery')" class="form-check-input" [checked]="user_permission.order_delivery == 1">
+									Entrega de Ordenes
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('global_order_delivery')" class="form-check-input" [checked]="user_permission.global_order_delivery == 1">
+									Entrega de Ordenes Globales
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('view_commandas')" class="form-check-input" [checked]="user_permission.view_commandas == 1">
+									Ver Comandas
+								</label>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="col-12 col-md-6 col-lg-3 mt-3">
+					<h4>
+						Punto de venta
+					</h4>
+					<div class="card p-3">
+						<div class="row">
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleAll(punto_venta_permissions)" class="form-check-input" [checked]="user_permission.pos == 1 && user_permission.cancel_ordered_item == 1 && user_permission.open_cashier_box_anytime == 1 && user_permission.print_pre_receipt == 1 && user_permission.global_pos == 1 && user_permission.pv_returns == 1 && user_permission.add_payments == 1 && user_permission.discounts == 1 && user_permission.add_credit_sales == 1 && user_permission.return_money && user_permission.delete_draft_items == 1">
+									Aplicar todo
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('add_credit_limit')" class="form-check-input" [checked]="user_permission.add_credit_limit == 1">
+									Agregar Limite de Crédito
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('pos')" class="form-check-input" [checked]="user_permission.pos == 1">
+									Punto de venta
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('cancel_ordered_item')" class="form-check-input" [checked]="user_permission.cancel_ordered_item == 1">
+									Cancelar Articulos en preparacion
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('open_cashier_box_anytime')" class="form-check-input" [checked]="user_permission.open_cashier_box_anytime == 1">
+									Abrir Caja En cualquier Momento
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('print_pre_receipt')" class="form-check-input" [checked]="user_permission.print_pre_receipt == 1">
+									Imprimir Pre-Recibo
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('global_pos')" class="form-check-input" [checked]="user_permission.global_pos == 1">
+									Punto de venta Global
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('pv_returns')" class="form-check-input" [checked]="user_permission.pv_returns == 1">
+									Devoluciones Punto de venta
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('add_payments')" class="form-check-input" [checked]="user_permission.add_payments == 1">
+									Recibir pagos de clientes
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('return_money')" class="form-check-input" [checked]="user_permission.return_money == 1">
+									Regresar dinero en devoluciones
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('discounts')" class="form-check-input" [checked]="user_permission.discounts == 1">
+									Aplicar Descuentos
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('add_credit_sales')" class="form-check-input" [checked]="user_permission.add_credit_sales == 1">
+									Ventas a credito
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('delete_draft_items')" class="form-check-input" [checked]="user_permission.delete_draft_items == 1">
+									Eliminar artículos en borrador
+								</label>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="col-12 col-md-6 col-lg-3 mt-3">
+					<h4>
+						Comisiones
+					</h4>
+					<div class="card p-3">
+						<div class="row">
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleAll(comisiones_permissions)" class="form-check-input" [checked]="user_permission.view_commissions == 1 && user_permission.pay_commissions == 1 && user_permission.approve_commissions == 1 && user_permission.assign_agent == 1">
+									Aplicar todo
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('view_commissions')" class="form-check-input" [checked]="user_permission.view_commissions == 1">
+									Ver Comisiones
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('pay_commissions')" class="form-check-input" [checked]="user_permission.pay_commissions == 1">
+									Pagar Comisiones
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('approve_commissions')" class="form-check-input" [checked]="user_permission.approve_commissions == 1">
+									Aprobar Comisiones
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('assign_agent')" class="form-check-input" [checked]="user_permission.assign_agent == 1">
+									Asignar Agente
+								</label>
+							</div>
+						</div>
+					</div>
+				</div>
+			}
+		</div>
+		<div class="d-flex justify-content-end mt-3">
+			<button type="button" class="btn btn-secondary" (click)="location.back()">Cancelar</button>
+		</div>
+	</form>
+</div>

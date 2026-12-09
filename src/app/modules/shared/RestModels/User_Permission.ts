@@ -21,6 +21,10 @@ export interface User_Permission {
   advanced_order_search: any;
   approve_bill_payments: any;
   approve_requisition: any;
+  assign_agent: any;
+  create_requisition_from_order: any;
+  default_input_type: 'TACTILE' | 'KEYBOARD' | null;
+  pv_show_all_categories: any;
   asign_marbetes: any;
   caldos: any;
   cancel_closed_orders: any;

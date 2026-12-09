@@ -21,6 +21,7 @@ import { reservation_info } from './Empties/Reservation_Info';
 import { user } from './Empties/User';
 import { address } from './Empties/Address';
 import { user_permission } from './Empties/User_Permission';
+import { user_storage } from './Empties/User_Storage';
 import { user_extra_fields } from './Empties/User_Extra_Fields';
 import { preferences } from './Empties/Preferences';
 import { production_area } from './Empties/Production_Area';
@@ -87,6 +88,7 @@ export class GetEmpty {
 	static user = user;
 	static address = address;
 	static user_permission = user_permission;
+	static user_storage = user_storage;
 	static user_extra_fields = user_extra_fields;
 	static preferences = preferences;
 	static production_area = production_area;
