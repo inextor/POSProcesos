@@ -1,30 +1,45 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 
 import { BaseComponent } from '../../modules/shared/base/base.component';
-import { PageStructureComponent } from "../../modules/shared/page-structure/page-structure.component";
-@Component
-({
-    selector: 'app-dashboard',
-    templateUrl: './dashboard.component.html',
-    styleUrl: './dashboard.component.css',
-    standalone: true, imports: []
+import { DashboardBlankComponent } from '../dashboard-blank/dashboard-blank.component';
+import { RestSimple } from '../../modules/shared/services/Rest';
+import { User } from '../../modules/shared/RestModels';
+
+@Component({
+	selector: 'app-dashboard',
+	templateUrl: './dashboard.component.html',
+	styleUrl: './dashboard.component.css',
+	standalone: true,
+	imports: [DashboardBlankComponent]
 })
-export class DashboardComponent extends BaseComponent
+export class DashboardComponent extends BaseComponent implements OnInit
 {
-/*
-	codes:string[] = [];
+	rest_user: RestSimple<User> = this.rest.initRestSimple<User>('user');
+	has_reports_permission = false;
 
-	myCallback(data: any)
+	ngOnInit(): void
 	{
-		console.log('Diego says', data);
-		this.codes.push(data as string);
+		this.refreshHasReportsPermission();
+
+		this.subs.sink = this.rest_user.get('me').subscribe({
+			next: (user) =>
+			{
+				if (user)
+				{
+					this.rest.user = user;
+					localStorage.setItem('user', JSON.stringify(user));
+				}
+				this.refreshHasReportsPermission();
+			},
+			error: () =>
+			{
+				this.refreshHasReportsPermission();
+			}
+		});
 	}
 
-
-	myCallBack(data: any)
+	refreshHasReportsPermission()
 	{
-		console.log('Diego says', data);
-		this.codes.push(data as string);
+		this.has_reports_permission = this.rest.user?.type == 'USER' && this.rest.user_permission?.reports == 1;
 	}
-*/
 }

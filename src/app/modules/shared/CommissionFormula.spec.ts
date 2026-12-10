@@ -10,11 +10,13 @@ import {
 	applyManualLineAmount,
 	buildFormulaOrder,
 	buildFormulaOrderItem,
+	calcItemListTotal,
 	calcLegacyCommission,
 	calcPaidRatio,
 	calculateAgentCommissions,
 	calculateItemCommission,
 	evaluateCommissionFormula,
+	isVolumeItemName,
 	resolveCommissionRule,
 	sumLineAmounts
 } from './CommissionFormula';
@@ -37,6 +39,7 @@ function makeOrderItem(overrides: Partial<FormulaOrderItem> = {}): FormulaOrderI
 	return {
 		id: 100,
 		item_id: 5,
+		name: 'TEST ITEM',
 		category_id: 7,
 		qty: 2,
 		unitary_price: 500,
@@ -278,6 +281,7 @@ describe('CommissionFormula', () => {
 			const item = buildFormulaOrderItem({
 				order_item_id: 100,
 				item_id: 5,
+				item_name: 'TOP ADHETOP FM 19L',
 				category_id: 7,
 				qty: '2.000',
 				unitary_price: 500,
@@ -294,6 +298,7 @@ describe('CommissionFormula', () => {
 			});
 
 			expect(item.qty).toBe(2);
+			expect(item.name).toBe('TOP ADHETOP FM 19L');
 			expect(item.profit).toBe(400);
 			expect(item.discount_percent).toBe(0);
 			expect(item.tax).toBe(160);
@@ -467,6 +472,94 @@ describe('CommissionFormula', () => {
 
 		it('returns zero for no lines', () => {
 			expect(sumLineAmounts([])).toBe(0);
+		});
+	});
+
+	describe('volume helpers', () => {
+		it('detects cubeta items by name', () => {
+			expect(isVolumeItemName('TOP ADHETOP FM 19L')).toBeTrue();
+			expect(isVolumeItemName('COMEX AGUARRAS 20L')).toBeTrue();
+			expect(isVolumeItemName('PALA DE MADERA 19 LT')).toBeTrue();
+			expect(isVolumeItemName('pala de madera 19 lt')).toBeTrue();
+			expect(isVolumeItemName('CUBETA DE PLASTICO 4 L.')).toBeTrue();
+			expect(isVolumeItemName('PRO 1000 PLUS NF V2 4L')).toBeFalse();
+			expect(isVolumeItemName('')).toBeFalse();
+		});
+
+		it('derives list total from discount percent', () => {
+			expect(calcItemListTotal(makeOrderItem({ total: 850, discount_percent: 15 }))).toBeCloseTo(1000, 6);
+			expect(calcItemListTotal(makeOrderItem({ total: 1000, discount_percent: 0 }))).toBe(1000);
+			expect(calcItemListTotal(makeOrderItem({ total: 1000, discount_percent: 100 }))).toBe(1000);
+		});
+
+		it('passes order volume totals to formulas', () => {
+			const report: AgentCommissionReport = {
+				sales: [{ order_id: 10, payment_id: 50, amount_paid_in_period: 1000, order_total: 1000 }],
+				items_by_order: {
+					'10': {
+						amount_paid_in_period: 1000,
+						order: {
+							order_id: 10,
+							order_total: 1000,
+							order_subtotal: 1000,
+							order_discount: 0,
+							price_type_id: 2,
+							store_id: 1,
+							closed_timestamp: '2026-01-15 10:00:00',
+							amount_paid: 1000
+						},
+						items: [
+							{
+								order_item_id: 100,
+								item_id: 5,
+								item_name: 'TOP 19L',
+								category_id: 7,
+								qty: 12,
+								unitary_price: 500,
+								total_sale: 500,
+								subtotal: 500,
+								discount: 0,
+								discount_percent: 0,
+								unit_cost: 300,
+								total_cost: 3600,
+								commission_type: 'RULE_PERCENT',
+								commission: 0,
+								tax: 0,
+								original_unitary_price: 500
+							},
+							{
+								order_item_id: 101,
+								item_id: 5,
+								item_name: 'PRIMA 19L',
+								category_id: 7,
+								qty: 10,
+								unitary_price: 500,
+								total_sale: 500,
+								subtotal: 500,
+								discount: 0,
+								discount_percent: 0,
+								unit_cost: 300,
+								total_cost: 3000,
+								commission_type: 'RULE_PERCENT',
+								commission: 0,
+								tax: 0,
+								original_unitary_price: 500
+							}
+						]
+					}
+				}
+			};
+			const rule = makeStoredRule({ item_id: 5, formula: 'return (period.volume_qty >= 20 || period.volume_list_total >= 100000) ? 100 : 0;' });
+			const qualified = calculateAgentCommissions(report, [rule], '2026-01-01 00:00:00', '2026-01-31 23:59:59');
+			expect(qualified.errors).toEqual([]);
+			expect(qualified.total_amount).toBe(200);
+
+			const small_report = JSON.parse(JSON.stringify(report));
+			small_report.items_by_order['10'].items[0].qty = 5;
+			small_report.items_by_order['10'].items[1].qty = 5;
+			const not_qualified = calculateAgentCommissions(small_report, [rule], '2026-01-01 00:00:00', '2026-01-31 23:59:59');
+			expect(not_qualified.errors).toEqual([]);
+			expect(not_qualified.total_amount).toBe(0);
 		});
 	});
 });

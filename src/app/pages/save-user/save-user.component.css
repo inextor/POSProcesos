@@ -1,0 +1,37 @@
+h1,
+h2,
+h3,
+h4
+{
+	color: var(--titles-color);
+}
+
+.form-check-input:checked
+{
+	background-color: var(--link-color);
+	border-color: var(--link-color);
+}
+
+.btn-primary:hover,
+.btn-primary:active
+{
+	background-color: var(--btn-primary-bg-color-hover);
+	border-color: var(--btn-primary-border-color-hover);
+	color: var(--btn-primary-text-color-hover);
+}
+
+.btn-secondary:hover,
+.btn-secondary:active
+{
+	background-color: var(--btn-secondary-bg-color-hover);
+	border-color: var(--btn-secondary-border-color-hover);
+	color: var(--btn-secondary-text-color-hover);
+}
+
+.form-control:-webkit-autofill,
+.form-control:-webkit-autofill:focus
+{
+	-webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+	-webkit-text-fill-color: #212529;
+	caret-color: #212529;
+}

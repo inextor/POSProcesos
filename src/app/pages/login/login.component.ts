@@ -60,7 +60,9 @@ export class LoginComponent extends BaseComponent implements OnInit {
 				let query_param_map = response[0];
 				this.return_url = query_param_map.has('return_url') ? query_param_map.get('return_url') : '';
 
-				if ( this.rest.getUserFromSession() != null)
+				let session_user = this.rest.getUserFromSession();
+
+				if (session_user != null)
 				{
 					if( this.return_url )
 					{
@@ -68,7 +70,7 @@ export class LoginComponent extends BaseComponent implements OnInit {
 					}
 					else
 					{
-						this.router.navigate(['/dashboard']);
+						this.router.navigate([this.getDashboardUrl(session_user, this.rest.user_permission)]);
 					}
 				}
 			}
@@ -77,6 +79,11 @@ export class LoginComponent extends BaseComponent implements OnInit {
 
 	username: string = '';
 	password: string = '';
+
+	getDashboardUrl(user: User | null, user_permission: User_Permission | null): string
+	{
+		return user?.type == 'USER' && user_permission?.reports == 1 ? '/reports-dashboard' : '/dashboard';
+	}
 
 	doLoginKeyboard(evt:KeyboardEvent)
 	{
@@ -117,7 +124,7 @@ export class LoginComponent extends BaseComponent implements OnInit {
 					this.router.navigate([this.return_url]);
 				} else
 				{
-					this.router.navigate(['/list-requisition']);
+					this.router.navigate([this.getDashboardUrl(response.user, response.user_permission)]);
 				}
 				this.showSuccess('Sesion iniciada con exito');
 			},

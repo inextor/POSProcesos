@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
 
 import { AgentCommissionGeneratorComponent } from './agent-commission-generator.component';
 import { provideComponentMocks } from '../../modules/shared/test/test-mocks';
@@ -23,100 +24,49 @@ describe('AgentCommissionGeneratorComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should expose the formula flow', () => {
-    expect(typeof component.calculateAgentFormulas).toBe('function');
-    expect(typeof component.confirmGeneratePreview).toBe('function');
-    expect(typeof component.cancelPreview).toBe('function');
+  it('should default to the current month', () => {
+    expect(component.start_date).toContain('T');
+    expect(component.end_date).toContain('T');
+    expect(component.end_date > component.start_date).toBeTrue();
   });
 
-  it('should start without preview', () => {
-    expect(component.show_preview).toBeFalse();
-    expect(component.preview_lines).toEqual([]);
-    expect(component.preview_errors).toEqual([]);
+  it('should not include the formula flow (it lives in the agent detail page)', () => {
+    const any_component = component as any;
+    expect(any_component['calculateAgentFormulas']).toBeUndefined();
+    expect(any_component['confirmGeneratePreview']).toBeUndefined();
+    expect(any_component['show_preview']).toBeUndefined();
   });
 
-  it('cancelPreview should clear the preview state', () => {
-    component.show_preview = true;
-    component.preview_lines = [{ order_id: 1, payment_id: 2, paid_ratio: 1, amount: 10, items: [] }];
-    component.preview_errors = ['boom'];
+  it('generateReport should load agents from the lightweight report', () => {
+    const rest_any = (component as any).rest;
+    rest_any.httpPost = jasmine.createSpy('httpPost').and.returnValue(of([
+      { agent_id: '6129', agent_name: 'Abigail Rosales', total_paid: 681308.83, orders_count: 501, payments_count: 501 }
+    ]));
+    component.start_date = '2025-12-01T00:00';
+    component.end_date = '2025-12-31T23:59';
 
-    component.cancelPreview();
+    component.generateReport();
 
-    expect(component.show_preview).toBeFalse();
-    expect(component.preview_lines).toEqual([]);
-    expect(component.preview_errors).toEqual([]);
+    expect(rest_any.httpPost).toHaveBeenCalledWith('reports/getCommissionAgentsByPayment.php', {
+      date_start: '2025-12-01 00:00:00',
+      date_end: '2025-12-31 23:59:59',
+      billing_status: 'PENDING'
+    });
+    expect(component.summaries.length).toBe(1);
+    expect(component.summaries[0].agent_name).toBe('Abigail Rosales');
+    expect(component.summaries[0].orders_count).toBe(501);
+    expect(component.is_loading).toBeFalse();
   });
 
-  it('onLineAmountChange should update the line, rescale its items and recompute the total', () => {
-    component.preview_lines = [
-      { order_id: 1, payment_id: 2, paid_ratio: 1, amount: 100, items: [
-        { order_item_id: 11, rule_id: 1, amount: 60 },
-        { order_item_id: 12, rule_id: 1, amount: 40 }
-      ]},
-      { order_id: 3, payment_id: 4, paid_ratio: 1, amount: 50, items: [] }
-    ];
-    component.preview_total = 150;
-
-    const input = document.createElement('input');
-    input.value = '200';
-    component.onLineAmountChange(component.preview_lines[0], { target: input } as any);
-
-    expect(component.preview_lines[0].amount).toBe(200);
-    expect(component.preview_lines[0].items[0].amount).toBe(120);
-    expect(component.preview_lines[0].items[1].amount).toBe(80);
-    expect(component.preview_total).toBe(250);
-  });
-
-  it('onLineAmountChange should split evenly when the calculated line is zero', () => {
-    component.preview_lines = [
-      { order_id: 1, payment_id: 2, paid_ratio: 1, amount: 0, items: [
-        { order_item_id: 11, rule_id: 1, amount: 0 },
-        { order_item_id: 12, rule_id: 1, amount: 0 }
-      ]}
-    ];
-    component.preview_total = 0;
-
-    const input = document.createElement('input');
-    input.value = '100';
-    component.onLineAmountChange(component.preview_lines[0], { target: input } as any);
-
-    expect(component.preview_lines[0].amount).toBe(100);
-    expect(component.preview_lines[0].items[0].amount + component.preview_lines[0].items[1].amount).toBe(100);
-    expect(component.preview_total).toBe(100);
-  });
-
-  it('onLineAmountChange should revert invalid input and clamp negatives to zero', () => {
-    component.preview_lines = [
-      { order_id: 1, payment_id: 2, paid_ratio: 1, amount: 100, items: [
-        { order_item_id: 11, rule_id: 1, amount: 100 }
-      ]}
-    ];
-    component.preview_total = 100;
-
-    const bad_input = document.createElement('input');
-    bad_input.value = 'abc';
-    component.onLineAmountChange(component.preview_lines[0], { target: bad_input } as any);
-
-    expect(component.preview_lines[0].amount).toBe(100);
-    expect(bad_input.value).toBe('100');
-    expect(component.preview_total).toBe(100);
-
-    const negative_input = document.createElement('input');
-    negative_input.value = '-25';
-    component.onLineAmountChange(component.preview_lines[0], { target: negative_input } as any);
-
-    expect(component.preview_lines[0].amount).toBe(0);
-    expect(component.preview_lines[0].items[0].amount).toBe(0);
-    expect(component.preview_total).toBe(0);
-  });
-
-  it('confirmGeneratePreview should block lines with invalid amounts', () => {
-    component.preview_errors = [];
-    component.preview_lines = [{ order_id: 1, payment_id: 2, paid_ratio: 1, amount: -5, items: [] }];
+  it('generateReport should reset loading on error', () => {
+    const rest_any = (component as any).rest;
+    rest_any.httpPost = jasmine.createSpy('httpPost').and.returnValue(throwError(() => new Error('boom')));
     spyOn(component, 'showError');
 
-    component.confirmGeneratePreview();
+    component.generateReport();
 
     expect(component.showError).toHaveBeenCalled();
+    expect(component.is_loading).toBeFalse();
+    expect(component.summaries).toEqual([]);
   });
 });

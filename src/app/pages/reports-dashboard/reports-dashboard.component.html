@@ -382,6 +382,14 @@
 						</i>
 						Ocupación Mesas
 					</a>
+					@if (rest.user_permission.production) {
+						<a routerLink="/produccion-reportada-vs-validada-report" class="list-group-item list-group-item-action d-flex align-items-center">
+							<i class="svg-icon me-2">
+								<svg xmlns="http://www.w3.org/2000/svg" width="1.2em" height="1.2em" viewBox="0 0 24 24"><path fill="currentColor" d="M3 3h2v18H3zm4 10h3v8H7zm5-6h3v14h-3zm5 3h3v11h-3z"/></svg>
+							</i>
+							Producción Reportada vs Validada
+						</a>
+					}
 				</div>
 			</div>
 		</div>

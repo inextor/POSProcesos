@@ -36,6 +36,35 @@ describe('AgentCommissionDetailComponent', () => {
     expect(component.calc_errors).toEqual([]);
   });
 
+  it('buildSaleRow should carry the item discount percent for display', () => {
+    const sale: any = {
+      order_id: 201544, payment_id: 198835, client_name: 'JULIO CESAR LLAMAS RAMIREZ',
+      order_date: '2026-12-10 10:00:00', order_total: 2941.10, amount_paid_in_period: 2941.10,
+      commission_id: null, commission_bill_id: null, commission_paid_in_period: 0
+    };
+    const report: any = {
+      agent: { agent_id: 45743, agent_name: 'Abisag Madrigal Moreno' },
+      summary: null,
+      sales: [sale],
+      items_by_order: {
+        '201544': {
+          amount_paid_in_period: 2941.10,
+          order: null,
+          items: [{
+            order_item_id: 458783, item_id: 1, item_name: 'PRO 1000 PLUS BLANCO 19L', category_id: null,
+            qty: 1, unitary_price: '1974.07', total_sale: 2132, subtotal: 1974.07, discount: 0,
+            discount_percent: '20', unit_cost: 0, total_cost: 0, commission_type: 'RULE_PERCENT',
+            commission: 0, tax: 157.93, original_unitary_price: 2132, total_commission: 0
+          }]
+        }
+      }
+    };
+
+    const row = component.buildSaleRow(sale, report, new Map());
+
+    expect(row.item_rows[0].discount_percent).toBe(20);
+  });
+
   it('toggleSale should flip the expanded flag', () => {
     const sale: any = { expanded: false };
 

@@ -136,7 +136,12 @@
                   <tr class="table-light small align-middle">
                     <td class="ps-5">{{ item.item_name }}</td>
                     <td class="text-end">{{ item.qty }}</td>
-                    <td class="text-end">{{ item.unitary_price | currency }}</td>
+                    <td class="text-end">
+                      {{ item.unitary_price | currency }}
+                      @if (item.discount_percent > 0) {
+                        <span class="text-muted">({{ item.discount_percent | number:'1.0-2' }}%)</span>
+                      }
+                    </td>
                     <td class="text-end">{{ item.rule_id || '—' }}</td>
                     <td class="text-end">
                     <div class="input-group input-group-sm">

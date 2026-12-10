@@ -18,7 +18,7 @@ import { Commission_Rule } from './RestModels';
 //		return order_item.total * 0.10;
 //	return 0;
 
-export const MAX_FORMULA_LENGTH = 2000;
+export const MAX_FORMULA_LENGTH = 10000;
 
 export interface FormulaOrder {
 	id: number;
@@ -35,6 +35,7 @@ export interface FormulaOrder {
 export interface FormulaOrderItem {
 	id: number;
 	item_id: number;
+	name: string;
 	category_id: number | null;
 	qty: number;
 	unitary_price: number;
@@ -60,6 +61,11 @@ export interface FormulaPeriod {
 	paid_ratio: number;
 	date_start: string;
 	date_end: string;
+	// Totals of the volume (cubeta) items in this order: summed qty and summed
+	// list-price total. Absent outside calculateAgentCommissions (e.g. the
+	// rule editor preview), where formulas fall back to the item itself.
+	volume_qty?: number;
+	volume_list_total?: number;
 }
 
 export interface FormulaUserFields {
@@ -78,6 +84,7 @@ export interface AgentCommissionSaleRow {
 export interface AgentCommissionItemRow {
 	order_item_id: number | string;
 	item_id: number | string;
+	item_name?: string | null;
 	category_id: number | string | null;
 	qty: number | string;
 	unitary_price: number | string;
@@ -174,6 +181,7 @@ export function buildFormulaOrderItem(row: AgentCommissionItemRow): FormulaOrder
 	return {
 		id: toCalcNumber(row.order_item_id),
 		item_id: toCalcNumber(row.item_id),
+		name: String(row.item_name || ''),
 		category_id: toIdNumber(row.category_id),
 		qty: toCalcNumber(row.qty),
 		unitary_price: toCalcNumber(row.unitary_price),
@@ -200,6 +208,22 @@ export function buildFormulaRule(rule: Commission_Rule | null): FormulaRule {
 // Same ratio the backend report uses: full amount paid when the order total is zero.
 export function calcPaidRatio(amount_paid_in_period: number, order_total: number): number {
 	return amount_paid_in_period / (order_total === 0 ? 1 : order_total);
+}
+
+// Volume (cubeta) items are identified by name, mirroring how the catalog
+// volume list was built: names containing 19L, 20L, 19 LT or CUBETA. Rule
+// formulas that handle volume pricing test order_item.name with the same
+// pattern; keep both in sync.
+export function isVolumeItemName(name: string): boolean {
+	return /19L|20L|19 LT|CUBETA/.test(String(name || '').toUpperCase());
+}
+
+// List-price total of an item: its gross total before its discount percent.
+export function calcItemListTotal(order_item: FormulaOrderItem): number {
+	if (order_item.discount_percent >= 100 || order_item.discount_percent < 0) {
+		return order_item.total;
+	}
+	return order_item.total / (1 - order_item.discount_percent / 100);
 }
 
 export function evaluateCommissionFormula(
@@ -428,11 +452,24 @@ export function calculateAgentCommissions(
 
 		const order = buildFormulaOrder(entry.order);
 		const order_paid = toCalcNumber(entry.amount_paid_in_period);
+
+		let volume_qty = 0;
+		let volume_list_total = 0;
+		for (const volume_row of entry.items || []) {
+			const volume_item = buildFormulaOrderItem(volume_row);
+			if (isVolumeItemName(volume_item.name)) {
+				volume_qty += volume_item.qty;
+				volume_list_total += calcItemListTotal(volume_item);
+			}
+		}
+
 		const period: FormulaPeriod = {
 			amount_paid_in_period: order_paid,
 			paid_ratio: calcPaidRatio(order_paid, order.total),
 			date_start: date_start,
-			date_end: date_end
+			date_end: date_end,
+			volume_qty: volume_qty,
+			volume_list_total: volume_list_total
 		};
 
 		const item_results: { row: AgentCommissionItemRow; item: FormulaOrderItem; commission_full: number; rule_id: number | null }[] = [];

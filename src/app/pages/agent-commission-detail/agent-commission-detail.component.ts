@@ -58,6 +58,7 @@ interface AgentSaleItemRow {
 	item_name: string;
 	qty: number;
 	unitary_price: number;
+	discount_percent: number;
 	commission_reference: number;
 	commission_amount: number;
 	commission_calculated: number;
@@ -208,6 +209,7 @@ export class AgentCommissionDetailComponent extends BaseComponent implements OnI
 				item_name: item.item_name || '',
 				qty: toCalcNumber(item.qty),
 				unitary_price: toCalcNumber(item.unitary_price),
+				discount_percent: toCalcNumber(item.discount_percent),
 				commission_reference: toCalcNumber(item.total_commission),
 				commission_amount: calc_item ? calc_item.amount : 0,
 				commission_calculated: calc_item ? calc_item.amount : 0,

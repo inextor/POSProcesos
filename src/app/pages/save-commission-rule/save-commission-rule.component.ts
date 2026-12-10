@@ -5,7 +5,7 @@ import { Commission_Rule } from '../../modules/shared/RestModels';
 import { BaseComponent } from './../../modules/shared/base/base.component';
 import { mergeMap, of } from 'rxjs';
 import { GetEmpty } from '../../modules/shared/GetEmpty';
-import { MAX_FORMULA_LENGTH, evaluateCommissionFormula } from '../../modules/shared/CommissionFormula';
+import { MAX_FORMULA_LENGTH, evaluateCommissionFormula, isVolumeItemName } from '../../modules/shared/CommissionFormula';
 import { LoadingComponent } from "../../components/loading/loading.component";
 import { ModalComponent } from "../../components/modal/modal.component";
 import { FormsModule } from '@angular/forms';
@@ -36,6 +36,8 @@ export class SaveCommissionRuleComponent extends BaseComponent implements OnInit
 	test_unit_cost: number = 300;
 	test_item_tax: number = 0;
 	test_original_unitary_price: number = 500;
+	test_item_name: string = '';
+	test_tipo_vendedor: string = '';
 	preview_result: number | null = null;
 	preview_error: string = '';
 	formula_length: number = 0;
@@ -92,6 +94,10 @@ export class SaveCommissionRuleComponent extends BaseComponent implements OnInit
 		}
 
 		const item_total_cost = this.test_item_qty * this.test_unit_cost;
+		const test_is_volume = isVolumeItemName(this.test_item_name);
+		const test_list_total = this.test_item_discount_percent > 0 && this.test_item_discount_percent < 100
+			? this.test_item_total / (1 - this.test_item_discount_percent / 100)
+			: this.test_item_total;
 
 		try
 		{
@@ -111,6 +117,7 @@ export class SaveCommissionRuleComponent extends BaseComponent implements OnInit
 				{
 					id: 0,
 					item_id: this.commission_rule.item_id || 0,
+					name: this.test_item_name,
 					category_id: this.commission_rule.category_id,
 					qty: this.test_item_qty,
 					unitary_price: this.test_unitary_price,
@@ -133,8 +140,11 @@ export class SaveCommissionRuleComponent extends BaseComponent implements OnInit
 					amount_paid_in_period: this.test_order_total,
 					paid_ratio: 1,
 					date_start: '',
-					date_end: ''
-				}
+					date_end: '',
+					volume_qty: test_is_volume ? this.test_item_qty : 0,
+					volume_list_total: test_is_volume ? test_list_total : 0
+				},
+				{ tipo_vendedor: this.test_tipo_vendedor }
 			);
 			this.preview_error = '';
 		}
