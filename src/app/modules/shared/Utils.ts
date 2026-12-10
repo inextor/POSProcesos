@@ -93,6 +93,81 @@ export class Utils
 		return n < 10 ? '0' + n : '' + n;
 	}
 
+	// Hashid para links: reversible, esconde el id secuencial en la url.
+	// El texto visible sigue siendo el id; solo cambia el segmento de la url.
+	// El prefijo 'z' evita que un hashid parezca un id numerico en la url.
+	static hash_id_alphabet: string = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+	static hash_id_salt: number = 1540483477;
+	static hash_id_multiplier: number = 2654435761;
+
+	static getHashId(id: number): string
+	{
+		if (!id || !Number.isInteger(id) || id < 1)
+		{
+			return '';
+		}
+
+		let scrambled = (Math.imul(id ^ Utils.hash_id_salt, Utils.hash_id_multiplier) >>> 0);
+		let payload = scrambled * 62 + (scrambled % 62);
+
+		let hash_id = '';
+		let rest = payload;
+		do
+		{
+			hash_id = Utils.hash_id_alphabet[rest % 62] + hash_id;
+			rest = Math.floor(rest / 62);
+		}
+		while (rest > 0);
+
+		return 'z' + hash_id;
+	}
+
+	static getIdFromHashId(hash_id: string): number | null
+	{
+		if (!hash_id || hash_id[0] !== 'z')
+		{
+			return null;
+		}
+
+		let payload = 0;
+		for (let i = 1; i < hash_id.length; i++)
+		{
+			let digit = Utils.hash_id_alphabet.indexOf(hash_id[i]);
+			if (digit < 0)
+			{
+				return null;
+			}
+			payload = payload * 62 + digit;
+			if (payload > 9007199254740991)
+			{
+				return null;
+			}
+		}
+
+		let check = payload % 62;
+		let scrambled = Math.floor(payload / 62);
+		if (scrambled > 4294967295 || scrambled % 62 !== check)
+		{
+			return null;
+		}
+
+		// Inverso modular del multiplicador impar, modulo 2^32 (Newton, via Math.imul).
+		let multiplier = Utils.hash_id_multiplier | 0;
+		let inverse = 1;
+		for (let i = 0; i < 5; i++)
+		{
+			inverse = Math.imul(inverse, 2 - Math.imul(multiplier, inverse));
+		}
+
+		let id = (Math.imul(scrambled | 0, inverse) ^ Utils.hash_id_salt) >>> 0;
+		if (id < 1 || Utils.getHashId(id) !== hash_id)
+		{
+			return null;
+		}
+
+		return id;
+	}
+
 	static getDateFromUTCMysqlString(str:string):Date
 	{
 		let components = str.split(/-|:|\s|T/g);

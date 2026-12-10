@@ -2,12 +2,12 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, of } from 'rxjs';
 import { filter, mergeMap } from 'rxjs/operators';
 import { BaseComponent } from '../../modules/shared/base/base.component';
 import { Utils } from '../../modules/shared/Utils';
 import { RestSimple } from '../../modules/shared/services/Rest';
-import { Commission_Rule } from '../../modules/shared/RestModels';
+import { Commission_Rule, User_Extra_Fields } from '../../modules/shared/RestModels';
 import { AgentCommissionReport, GeneratedLine, applyManualLineAmount, calculateAgentCommissions, roundAmount, sumLineAmounts } from '../../modules/shared/CommissionFormula';
 
 interface CommissionSummary {
@@ -33,6 +33,7 @@ export class AgentCommissionGeneratorComponent extends BaseComponent implements 
 	start_date: string = '';
 	end_date: string = '';
 	summaries: CommissionSummary[] = [];
+	rest_user_extra_fields: RestSimple<User_Extra_Fields> = this.rest.initRestSimple('user_extra_fields');
 	rest_commission_rule: RestSimple<Commission_Rule> = this.rest.initRestSimple('commission_rule');
 
 	show_preview: boolean = false;
@@ -100,11 +101,12 @@ export class AgentCommissionGeneratorComponent extends BaseComponent implements 
 				date_end: date_end,
 				billing_status: 'PENDING'
 			}),
-			rules: this.rest_commission_rule.search({ limit: 9999 })
+			rules: this.rest_commission_rule.search({ limit: 9999 }),
+			user_extra_fields: this.rest_user_extra_fields.search({ eq: { user_id: parseInt(agent.agent_id) }, limit: 1 }).pipe(catchError(() => of(null)))
 		}).subscribe({
 			next: (result: any) => {
 				this.is_loading = false;
-				const calc_result = calculateAgentCommissions(result.report as AgentCommissionReport, result.rules.data || [], date_start, date_end);
+				const calc_result = calculateAgentCommissions(result.report as AgentCommissionReport, result.rules.data || [], date_start, date_end, result.user_extra_fields?.data?.[0]?.json_fields ?? {});
 				this.preview_agent_id = agent.agent_id;
 				this.preview_agent_name = agent.agent_name;
 				this.preview_date_start = date_start;

@@ -6,8 +6,9 @@ import { Commission_Rule } from './RestModels';
 // never executes formulas: it only validates and persists the amounts this
 // module produces (see backend/generate_commission_by_agent.php).
 //
-// A rule formula is a full multi-statement JS function body. It receives four
+// A rule formula is a full multi-statement JS function body. It receives five
 // objects and must `return` the item full commission (a finite number >= 0).
+// `user_fields` is the agent's user_extra_fields.json_fields ({} when none).
 // Property names mirror the backend column names (snake_case) so formulas
 // read like the database:
 //
@@ -59,6 +60,10 @@ export interface FormulaPeriod {
 	paid_ratio: number;
 	date_start: string;
 	date_end: string;
+}
+
+export interface FormulaUserFields {
+	[key: string]: unknown;
 }
 
 // Subset of the getCommissionByAgentByPayment.php JSON used by the calculator.
@@ -202,18 +207,19 @@ export function evaluateCommissionFormula(
 	order: FormulaOrder,
 	order_item: FormulaOrderItem,
 	rule: FormulaRule,
-	period: FormulaPeriod
+	period: FormulaPeriod,
+	user_fields: FormulaUserFields = {}
 ): number {
 	let compiled: (...args: unknown[]) => unknown;
 	try {
-		compiled = new Function('order', 'order_item', 'rule', 'period', formula) as (...args: unknown[]) => unknown;
+		compiled = new Function('order', 'order_item', 'rule', 'period', 'user_fields', formula) as (...args: unknown[]) => unknown;
 	} catch (error) {
 		throw new Error('invalid formula syntax: ' + getErrorMessage(error));
 	}
 
 	let result: unknown;
 	try {
-		result = compiled(order, order_item, rule, period);
+		result = compiled(order, order_item, rule, period, user_fields);
 	} catch (error) {
 		throw new Error('formula execution failed: ' + getErrorMessage(error));
 	}
@@ -307,6 +313,7 @@ export interface ItemCommissionInput {
 	commission_type: string;
 	commission_value: number;
 	period: FormulaPeriod;
+	user_fields?: FormulaUserFields;
 }
 
 export interface ItemCommissionOutput {
@@ -322,7 +329,7 @@ export function calculateItemCommission(input: ItemCommissionInput): ItemCommiss
 
 	if (formula !== '') {
 		return {
-			commission_full: evaluateCommissionFormula(formula, input.order, input.order_item, buildFormulaRule(input.rule), input.period),
+			commission_full: evaluateCommissionFormula(formula, input.order, input.order_item, buildFormulaRule(input.rule), input.period, input.user_fields ?? {}),
 			rule_id: input.rule ? Number(input.rule.id) : null,
 			formula_used: true
 		};
@@ -404,7 +411,8 @@ export function calculateAgentCommissions(
 	report: AgentCommissionReport,
 	rule_array: Commission_Rule[],
 	date_start: string,
-	date_end: string
+	date_end: string,
+	user_fields: FormulaUserFields = {}
 ): AgentCommissionCalcResult {
 	const errors: string[] = [];
 	const lines: GeneratedLine[] = [];
@@ -438,7 +446,8 @@ export function calculateAgentCommissions(
 					rule: rule,
 					commission_type: String(item_row.commission_type || 'NONE'),
 					commission_value: toCalcNumber(item_row.commission),
-					period: period
+					period: period,
+					user_fields: user_fields
 				});
 				item_results.push({ row: item_row, item: order_item, commission_full: output.commission_full, rule_id: output.rule_id });
 			} catch (error) {

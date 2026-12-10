@@ -75,13 +75,23 @@
     border: var(--btn-primary-border-color) 1px solid;
 }
 
-.btn-secondary, .btn-primary:visited, .btn-primary:active
+.btn-secondary, .btn-secondary:visited, .btn-primary:visited, .btn-primary:active
 {
     background-color: var(--btn-secondary-bg-color );
     background-image: var(--button-style);
     color: var(--btn-secondary-text-color);
     box-shadow: none !important;
     border: var(--btn-secondary-border-color) 1px solid;
+}
+
+.btn-primary:hover
+{
+    color: var(--btn-primary-text-color-hover);
+}
+
+.btn-secondary:hover
+{
+    color: var(--btn-secondary-text-color-hover);
 }
 
 

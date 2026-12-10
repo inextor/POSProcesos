@@ -1,0 +1,79 @@
+<div class="container-fluid">
+	<h1 class="my-3">
+		Cortes de caja
+	</h1>
+	<app-pagination [path]="path" [pages]="pages" [total_pages]="total_pages" [current_page]="current_page"></app-pagination>
+	<div class="card p-3 mt-3">
+		<app-loading [is_loading]="is_loading"></app-loading>
+		<div class="table-responsive">
+			<table class="table table-sm table-nowrap mb-0">
+				<thead class="thead-light">
+					<tr>
+						<th>
+							Usuario
+						</th>
+						<th>
+							Sucursal
+						</th>
+						<th class="text-end">
+							Fecha
+						</th>
+						<th class="text-end">
+							Acciones
+						</th>
+					</tr>
+				</thead>
+				<tbody>
+					@for (cash_close of cash_close_array; track cash_close.id) {
+						<tr>
+							<td>
+								@if (cash_close.image_path) {
+									<img [src]="cash_close.image_path" style="max-width:30px;max-height:30px;">
+								}
+								@if (!cash_close.image_path) {
+									<span class="default_image">
+										<svg xmlns="http://www.w3.org/2000/svg" width="2em" height="2em" viewBox="0 0 24 24"><path d="M12 2C6.579 2 2 6.579 2 12s4.579 10 10 10s10-4.579 10-10S17.421 2 12 2zm0 5c1.727 0 3 1.272 3 3s-1.273 3-3 3c-1.726 0-3-1.272-3-3s1.274-3 3-3zm-5.106 9.772c.897-1.32 2.393-2.2 4.106-2.2h2c1.714 0 3.209.88 4.106 2.2C15.828 18.14 14.015 19 12 19s-3.828-.86-5.106-2.228z" fill="currentColor"/></svg>
+									</span>
+								}
+								&nbsp;
+								<a [routerLink]="['/user', cash_close.created_by_user_id]">
+									{{cash_close.user_name_display}}
+								</a>
+							</td>
+							<td>
+								{{cash_close.store_name_display}}
+							</td>
+							<td class="text-end">
+								{{cash_close.created | shortDate: 'full'}}
+							</td>
+							<td class="text-end">
+								<button type="button" class="btn btn-primary" (click)="reprintCashClose(cash_close)">
+									<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" width="1em" height="1em" preserveAspectRatio="xMidYMid meet" viewBox="0 0 28 28"><g fill="none"><path d="M7.004 5.765V7H6a4 4 0 0 0-4 4v7a3 3 0 0 0 3 3h2v1a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-1h2a3 3 0 0 0 3-3v-7a4 4 0 0 0-4-4h-1V5.752a2.75 2.75 0 0 0-2.754-2.75l-8.496.013a2.75 2.75 0 0 0-2.746 2.75zM19.5 5.752V7H8.504V5.765c0-.69.558-1.249 1.248-1.25l8.496-.013a1.25 1.25 0 0 1 1.252 1.25zM10 15.5h8a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 8.5 22v-5a1.5 1.5 0 0 1 1.5-1.5z" fill="currentColor"/></g></svg>
+									<span class="d-none d-xxl-inline">
+										Imprimir
+									</span>
+								</button>
+								<a [routerLink]="['/print-corte', rest.preferences.default_cash_close_receipt, cash_close.id]" class="btn btn-secondary ms-2">
+									<svg aria-hidden="true" width="1em" height="1em" focusable="false" data-prefix="fas" data-icon="search" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M505 442.7L405.3 343c-4.5-4.5-10.6-7-17-7H372c27.6-35.3 44-79.7 44-128C416 93.1 322.9 0 208 0S0 93.1 0 208s93.1 208 208 208c48.3 0 92.7-16.4 128-44v16.3c0 6.4 2.5 12.5 7 17l99.7 99.7c9.4 9.4 24.6 9.4 33.9 0l28.3-28.3c9.4-9.4 9.4-24.6.1-34zM208 336c-70.7 0-128-57.2-128-128 0-70.7 57.2-128 128-128 70.7 0 128 57.2 128 128 0 70.7-57.2 128-128 128z"/></svg>
+									<span class="d-none d-xxl-inline">
+										Ver
+									</span>
+								</a>
+							</td>
+						</tr>
+					}
+					@if (cash_close_array.length == 0 && !is_loading) {
+						<tr>
+							<td colspan="4">
+								<div class="alert alert-light m-3" role="alert">
+									No se encontraron elementos
+								</div>
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	</div>
+	<app-pagination [path]="path" [pages]="pages" [total_pages]="total_pages" [current_page]="current_page"></app-pagination>
+</div>

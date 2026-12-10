@@ -7,7 +7,7 @@ import { catchError, filter, mergeMap } from 'rxjs/operators';
 import { BaseComponent } from '../../modules/shared/base/base.component';
 import { Utils } from '../../modules/shared/Utils';
 import { RestSimple } from '../../modules/shared/services/Rest';
-import { Commission_Rule, User } from '../../modules/shared/RestModels';
+import { Commission_Rule, User, User_Extra_Fields } from '../../modules/shared/RestModels';
 import { AgentCommissionItemRow, AgentCommissionOrderRow, AgentCommissionReport, GeneratedLine, GeneratedLineItem, applyManualLineAmount, calcPaidRatio, calculateAgentCommissions, roundAmount, sumLineAmounts, toCalcNumber } from '../../modules/shared/CommissionFormula';
 
 interface AgentSummary {
@@ -109,6 +109,7 @@ export class AgentCommissionDetailComponent extends BaseComponent implements OnI
 	all_selected: boolean = false;
 
 	rest_user: RestSimple<User> = this.rest.initRestSimple('user');
+	rest_user_extra_fields: RestSimple<User_Extra_Fields> = this.rest.initRestSimple('user_extra_fields');
 	rest_commission_rule: RestSimple<Commission_Rule> = this.rest.initRestSimple('commission_rule');
 
 	ngOnInit(): void {
@@ -159,14 +160,15 @@ export class AgentCommissionDetailComponent extends BaseComponent implements OnI
 				date_end: this.detail_date_end,
 				billing_status: 'PENDING'
 			}),
-			rules: this.rest_commission_rule.search({ limit: 9999 })
+			rules: this.rest_commission_rule.search({ limit: 9999 }),
+			user_extra_fields: this.rest_user_extra_fields.search({ eq: { user_id: parseInt(this.agent_user_id) }, limit: 1 }).pipe(catchError(() => of(null)))
 		});
 	}
 
 	handleDetailResult(result: any) {
 		this.is_loading = false;
 		const report = result.report as AgentDetailReport;
-		const calc_result = calculateAgentCommissions(report as unknown as AgentCommissionReport, result.rules.data || [], this.detail_date_start, this.detail_date_end);
+		const calc_result = calculateAgentCommissions(report as unknown as AgentCommissionReport, result.rules.data || [], this.detail_date_start, this.detail_date_end, result.user_extra_fields?.data?.[0]?.json_fields ?? {});
 
 		this.agent_user = result.agent as User | null;
 		this.agent_name = report.agent?.agent_name || this.agent_user?.name || '';

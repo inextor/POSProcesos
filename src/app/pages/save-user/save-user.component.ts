@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { filter, forkJoin, mergeMap, of } from 'rxjs';
 import { BaseComponent } from '../../modules/shared/base/base.component';
 import { GetEmpty } from '../../modules/shared/GetEmpty';
@@ -18,7 +19,7 @@ interface CUserStorageInfo extends UserStorageInfo
 
 @Component({
 	selector: 'app-save-user',
-	imports: [CommonModule, FormsModule, LoadingComponent, ImageUploaderComponent],
+	imports: [CommonModule, FormsModule, RouterModule, LoadingComponent, ImageUploaderComponent],
 	templateUrl: './save-user.component.html',
 	styleUrl: './save-user.component.css'
 })

@@ -121,6 +121,12 @@ describe('CommissionFormula', () => {
 				.toThrowError(/negative commission/);
 		});
 
+		it('exposes user_fields to formulas', () => {
+			const formula = "let x = user_fields.custom_field == 'hello' ? 3 : 0; return x;";
+			expect(evaluateCommissionFormula(formula, makeOrder(), makeOrderItem(), makeRule(), makePeriod(), { custom_field: 'hello' })).toBe(3);
+			expect(evaluateCommissionFormula(formula, makeOrder(), makeOrderItem(), makeRule(), makePeriod(), {})).toBe(0);
+		});
+
 		it('exposes tax and original_unitary_price to formulas', () => {
 			const formula = 'let original_total = order_item.original_unitary_price * order_item.qty; return original_total - order_item.total + order_item.tax;';
 			expect(evaluateCommissionFormula(formula, makeOrder(), makeOrderItem(), makeRule(), makePeriod())).toBe(160);
@@ -351,6 +357,14 @@ describe('CommissionFormula', () => {
 				amount: 60,
 				items: [{ order_item_id: 100, rule_id: 3, amount: 60 }]
 			});
+			expect(result.total_amount).toBe(60);
+		});
+
+		it('passes user_fields to formulas', () => {
+			const rule = makeStoredRule({ item_id: 5, formula: "return user_fields.custom_field == 'hello' ? 100 : 0;" });
+			const result = calculateAgentCommissions(makeReport(), [rule], '2026-01-01 00:00:00', '2026-01-31 23:59:59', { custom_field: 'hello' });
+
+			expect(result.errors).toEqual([]);
 			expect(result.total_amount).toBe(60);
 		});
 

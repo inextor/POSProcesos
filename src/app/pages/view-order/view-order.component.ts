@@ -290,7 +290,13 @@ export class ViewOrderComponent extends BaseComponent implements OnInit
 				this.cformresponse_array = [];
 
 				let id_param = param_map.get('id');
-				this.setTitle('Orden #' + id_param);
+				// Links existentes usan el id numerico; los links anonimizados usan hashid.
+				let order_id = Number(id_param);
+				if (!order_id || Number.isNaN(order_id))
+				{
+					order_id = Utils.getIdFromHashId(id_param || '') || 0;
+				}
+				this.setTitle('Orden #' + (order_id || id_param));
 				this.path = '/view-order/' + id_param;
 				this.is_loading = true;
 
@@ -299,7 +305,6 @@ export class ViewOrderComponent extends BaseComponent implements OnInit
 				this.fecha_pago = Utils.getLocalMysqlStringFromDate(cdate).replace(' ', 'T');
 
 				let facturar = query_param_map.has('facturar');
-				let order_id = Number(id_param);
 
 				if (!order_id || Number.isNaN(order_id))
 				{
