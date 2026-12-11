@@ -8,7 +8,7 @@ import { forkJoin, mergeMap, of, Subject, debounceTime, distinctUntilChanged, sw
 import { GetEmpty } from '../../modules/shared/GetEmpty';
 import { Category_Store } from '../../modules/shared/RestModels/Category_Store';
 import { Category, Store } from '../../modules/shared/RestModels';
-import { ParamMap, RouterLink } from '@angular/router';
+import { ParamMap } from '@angular/router';
 
 interface CCategoryStore
 {
@@ -22,11 +22,12 @@ interface CCategoryStore
 	templateUrl: './list-category-store.component.html',
 	styleUrls: ['./list-category-store.component.css'],
 	standalone: true,
-	imports: [CommonModule, FormsModule, RouterLink]
+	imports: [CommonModule, FormsModule]
 })
 export class ListCategoryStoreComponent extends BaseComponent implements OnInit {
 
 	ccategory_store: CCategoryStore[] = [];
+	external_base_url: string = this.rest.getExternalAppUrl();
 	store_list: Store[] = [];
 	rest_category_store: Rest<Category_Store, Category_Store> = this.rest.initRestSimple('category_store', ['id', 'category_id', 'store_id']);
 	rest_store: Rest<Store, Store> = this.rest.initRestSimple('store');

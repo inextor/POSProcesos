@@ -52,7 +52,7 @@
 					<td>{{ order.order.status }}</td>
 					<td>{{ order.order.created | date:'short' }}</td>
 					<td>
-						<button class="btn btn-info btn-sm me-2" [routerLink]="['/save-ecommerce-order', order.order.id]">Ver/Editar</button>
+						<a class="btn btn-info btn-sm me-2" [routerLink]="['/view-order', order.order.id]">Ver/Editar</a>
 						<button class="btn btn-danger btn-sm" (click)="delete(order.order.id)">Eliminar</button>
 					</td>
 				</tr>

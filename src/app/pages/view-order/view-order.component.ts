@@ -259,6 +259,7 @@ export class ViewOrderComponent extends BaseComponent implements OnInit
 	order_factura_pdf_url: string = '';
 	order_print_receipt_url: string = '';
 	order_print_remission_url: string = '';
+	external_base_url: string = this.rest.getExternalAppUrl();
 	order_print_funeraria_url: string = '';
 	order_net_total: number = 0;
 	pending_amount: number = 0;

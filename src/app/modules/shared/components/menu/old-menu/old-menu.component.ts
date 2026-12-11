@@ -13,5 +13,8 @@ import { Form } from '../../../RestModels';
 export class OldMenuComponent
 {
 	@Input() forms_list:Form[]  = [];
-	constructor(public rest:RestService){}
+	external_base_url: string = '';
+	constructor(public rest:RestService){
+		this.external_base_url = this.rest.getExternalAppUrl();
+	}
 }

@@ -109,7 +109,7 @@ export class HeaderComponent extends BaseComponent
 			{
 				if( response.data.length == 1 )
 				{
-					this.router.navigate(['/view-commanda/',response.data[0].id]);
+					window.location.href = `${this.external_base_url}/#/view-commanda/${response.data[0].id}`;
 				}
 				else
 				{
@@ -127,6 +127,6 @@ export class HeaderComponent extends BaseComponent
 	commandaSelected(commanda:Commanda)
 	{
 		this.show_commandas = false;
-		this.router.navigate(['/view-commanda/',commanda.id]);
+		window.location.href = `${this.external_base_url}/#/view-commanda/${commanda.id}`;
 	}
 }

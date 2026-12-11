@@ -45,7 +45,7 @@
 						<td>{{ i.item_store.pos_preference }}</td>
 						<td>{{ i.item_store.is_available_online }}</td>
 						<td>
-							<a [routerLink]="['/edit-item-store', i.item_store.id]" class="btn btn-sm btn-warning">Edit</a>
+							<a [attr.href]="external_base_url + '/#/item-store'" class="btn btn-sm btn-warning">Edit</a>
 						</td>
 					</tr>
 				</tbody>

@@ -8,7 +8,7 @@ import { forkJoin, mergeMap, of, Subject, debounceTime, distinctUntilChanged, sw
 import { GetEmpty } from '../../modules/shared/GetEmpty';
 import { Item_Store } from '../../modules/shared/RestModels/Item_Store';
 import { Category, Item, Store } from '../../modules/shared/RestModels';
-import { ParamMap, RouterLink } from '@angular/router';
+import { ParamMap } from '@angular/router';
 import { ItemInfo } from '../../modules/shared/Models';
 
 interface CItemStore
@@ -23,11 +23,12 @@ interface CItemStore
 	templateUrl: './list-item-store.component.html',
 	styleUrls: ['./list-item-store.component.css'],
 	standalone: true,
-	imports: [CommonModule, FormsModule, RouterLink]
+	imports: [CommonModule, FormsModule]
 })
 export class ListItemStoreComponent extends BaseComponent implements OnInit {
 
 	citem_store: CItemStore[] = [];
+	external_base_url: string = this.rest.getExternalAppUrl();
 	store_list: Store[] = [];
 	rest_item_store: Rest<Item_Store, Item_Store> = this.rest.initRestSimple('item_store', ['id', 'item_id', 'store_id']);
 	rest_store: Rest<Store, Store> = this.rest.initRestSimple('store');

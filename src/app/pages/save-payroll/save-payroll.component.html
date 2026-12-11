@@ -92,13 +92,13 @@
 								<td colspan="2" class="text-end"><b>Subtotal</b></td>
 								<td class="text-end fw-bold">{{ payroll_info.payroll.subtotal | currency: "$" }}</td>
 							</tr>
-							@for (pcv of payroll_info.payroll_concept_values; track pcv; let i = $index)
-				{
+							@for (pcv of payroll_info.payroll_values; track pcv; let i = $index)
+							{
 								@if (pcv.status=='ACTIVE') {
 									<tr>
 										<td colspan="2">
 											@if (payroll_info.payroll.paid_status != 'PAID' && rest.user_permission.add_payroll ==1) {
-												<span class="float-start text-danger" style="cursor: pointer;" (click)="removePayrollConceptValue(pcv)">
+												<span class="float-start text-danger" style="cursor: pointer;" (click)="removePayrollValue(pcv)">
 													<svg xmlns="http://www.w3.org/2000/svg" width="0.8em" height="0.8em" viewBox="0 0 14 14"><path fill="currentColor" fill-rule="evenodd" d="M1.707.293A1 1 0 0 0 .293 1.707L5.586 7L.293 12.293a1 1 0 1 0 1.414 1.414L7 8.414l5.293 5.293a1 1 0 0 0 1.414-1.414L8.414 7l5.293-5.293A1 1 0 0 0 12.293.293L7 5.586z" clip-rule="evenodd"/></svg>
 												</span>
 											}
@@ -114,7 +114,7 @@
 										</td>
 										<div class="input-group p-0">
 											<span class="input-group-text">$</span>
-											<input type="number" class="form-control text-end" (change)="calculatePayrollTotal()" name="payroll_concept_values[{{ i }}]" [(ngModel)]="pcv.value" [disabled]="payroll_info.payroll.paid_status == 'PAID' || rest.user_permission.add_payroll !=1">
+											<input type="number" class="form-control text-end" (change)="calculatePayrollTotal()" name="payroll_values[{{ i }}]" [(ngModel)]="pcv.value" [disabled]="payroll_info.payroll.paid_status == 'PAID' || rest.user_permission.add_payroll !=1">
 										</div>
 									</tr>
 								}
@@ -179,23 +179,24 @@
 					<td colspan="2" class="text-end"><b>Subtotal</b></td>
 					<td class="text-end fw-bold">{{ payroll_info.payroll.subtotal | currency: "$" }}</td>
 				</tr>
-				@for (pcv of payroll_info.payroll_concept_values; track pcv) {
-					<tr>
-						<!--td colspan="2" class="text-end">{{pcv.type == "PERCEPTION" ? '(+)' : "(-)"}} {{ pcv.payroll_concept_name }}</td>
-						<td class="text-end">
-							{{ pcv.value | currency: "$" }}
-						</td-->
+				@for (pcv of payroll_info.payroll_values; track pcv) {
+					@if (pcv.status == 'ACTIVE') {
+						<tr>
+							<td colspan="2" class="text-end">
+								{{pcv.type == "PERCEPTION" ? '(+)' : "(-)"}} {{ pcv.payroll_concept_name }}
+							</td>
+							<td class="text-end">
+								{{ pcv.value | currency: "$" }}
+							</td>
+						</tr>
 					}
-					<!--td colspan="2" class="text-end">{{pcv.type == "PERCEPTION" ? '(+)' : "(-)"}} {{ pcv.payroll_concept_name }}</td>
+				}
+				<tr>
+					<td colspan="2" class="text-end fw-bold">Total</td>
 					<td class="text-end">
-						{{ pcv.value | currency: "$" }}
+						<b>{{ payroll_info.payroll.total | currency: "$" }}</b>
 					</td>
-					<tr>
-						<td colspan="2" class="text-end fw-bold">Total</td>
-						<td class="text-end">
-							<b>{{ payroll_info.payroll.total | currency: "$" }}</b>
-						</td>
-					</tr-->
+				</tr>
 				</tbody>
 			</table>
 		</div>

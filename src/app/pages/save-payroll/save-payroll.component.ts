@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RestSimple, SearchObject } from '../../modules/shared/services/Rest';
+import { Rest, RestSimple, SearchObject } from '../../modules/shared/services/Rest';
 import { Payroll, Payroll_Concept, Payroll_Value, User, Work_Log } from '../../modules/shared/RestModels';
 import { forkJoin, mergeMap, of } from 'rxjs';
 import { GetEmpty } from '../../modules/shared/GetEmpty';
@@ -15,11 +15,25 @@ interface CWork_Log extends Work_Log
 	day_name:string;
 }
 
+interface CPayroll_Value extends Payroll_Value
+{
+	payroll_concept_name: string;
+}
+
 interface CPayrollInfo
 {
 	payroll:Payroll;
 	work_logs:CWork_Log[];
-	payroll_values:Payroll_Value[];
+	payroll_values:CPayroll_Value[];
+}
+
+// Shape returned/accepted by the payroll_info endpoint (payroll.php info service):
+// { payroll, values, user }. The page keeps its own display shape (CPayrollInfo).
+interface PayrollInfo
+{
+	payroll: Payroll;
+	values: Payroll_Value[];
+	user?: User;
 }
 
 @Component({
@@ -58,17 +72,16 @@ export class SavePayrollComponent extends BaseComponent implements OnInit {
 		'Domingo'
 	];
 
-    rest_payroll_info = Rest<Payroll,PayrollInfo> = this.rest.initRest('payroll_info');
+	rest_payroll_info: Rest<Payroll, PayrollInfo> = this.rest.initRest<Payroll, PayrollInfo>('payroll_info');
 
 	ngOnInit()
 	{
-		/*
 		this.subs.sink = this.route.paramMap.pipe
 		(
 			mergeMap((param_map)=>
 			{
 				this.is_loading = true;
-				let payroll_id;
+				let payroll_id: number | null = null;
 
 				if ( param_map.has('id') )
 				{
@@ -115,8 +128,9 @@ export class SavePayrollComponent extends BaseComponent implements OnInit {
 				})
 			})
 		)
-		.subscribe((responses)=>
-		{
+		.subscribe({
+			next: (responses)=>
+			{
 			let user = this.rest.user as User;
 
 			this.users_list = responses.users.data;
@@ -134,7 +148,7 @@ export class SavePayrollComponent extends BaseComponent implements OnInit {
 				this.payroll_info =
 				{
 					payroll: payroll,
-					//work_logs: this.mapWorkLogs(work_log_list),
+					work_logs: this.mapWorkLogs(work_log_list),
 					payroll_values: this.mapPayrollValues(payroll_values)
 				}
 
@@ -153,7 +167,7 @@ export class SavePayrollComponent extends BaseComponent implements OnInit {
 								payroll_id: this.payroll_info.payroll.id,
 								payroll_concept_id: payroll_concept.id,
 								description: payroll_concept.name,
-								value: parseInt(payroll_concept.formula) ?? 0, //esto se debe cambiar para cuando se empiecen a usar formulas ,
+								value: parseInt(payroll_concept.formula) || 0, //esto se debe cambiar para cuando se empiecen a usar formulas ,
 								status: 'ACTIVE',
 								payroll_concept_name: payroll_concept.name,
 								type: payroll_concept.type
@@ -181,10 +195,10 @@ export class SavePayrollComponent extends BaseComponent implements OnInit {
 						({
 							id:0,
 							payroll_id: 0,
-							type: 'PERCEPTION',
+							type: payroll_concept.type,
 							description: 'desc',
 							payroll_concept_id: payroll_concept.id,
-							value: parseInt(payroll_concept.formula) ?? 0, //esto se debe cambiar para cuando se empiecen a usar formulas ,
+							value: parseInt(payroll_concept.formula) || 0, //esto se debe cambiar para cuando se empiecen a usar formulas ,
 							status: 'ACTIVE'
 						});
 					}
@@ -195,7 +209,7 @@ export class SavePayrollComponent extends BaseComponent implements OnInit {
 					payroll: {
 						id:0,
 						user_id: 0,
-						store_id: user.store_id, //en teoria deben de ser de la misma sucursal
+						store_id: user.store_id ?? 0, //en teoria deben de ser de la misma sucursal
 						created_by_user_id: user.id,
 						updated_by_user_id: user.id,
 						start_date: this.start_date,
@@ -203,6 +217,7 @@ export class SavePayrollComponent extends BaseComponent implements OnInit {
 						subtotal:0,
 						total:0,
 						paid_status:"PENDING" as const,
+						paid_timestamp: null,
 						status:"ACTIVE" as const,
 						created: new Date(),
 						updated: new Date()
@@ -211,8 +226,12 @@ export class SavePayrollComponent extends BaseComponent implements OnInit {
 					payroll_values: this.mapPayrollValues(tmp_payroll_values)
 				}
 			}
-		});
-		*/
+			this.is_loading = false;
+		},
+		error: (error) =>
+		{
+			this.showError(error);
+		}});
 	}
 
 	onFechaInicialChange(fecha:string)
@@ -237,7 +256,7 @@ export class SavePayrollComponent extends BaseComponent implements OnInit {
 		if (this.selected_user)
 		{
 			this.payroll_info.payroll.user_id = this.selected_user.id;
-			this.payroll_info.payroll.store_id = this.selected_user.store_id;
+			this.payroll_info.payroll.store_id = this.selected_user.store_id ?? this.payroll_info.payroll.store_id;
 		}
 		else
 		{
@@ -309,7 +328,7 @@ export class SavePayrollComponent extends BaseComponent implements OnInit {
 			id:0,
 			payroll_id: this.payroll_info.payroll.id,
 			payroll_concept_id: payroll_concept.id,
-			value: parseInt(payroll_concept.formula) ?? 0, //esto se debe cambiar para cuando se empiecen a usar formulas ,
+			value: parseInt(payroll_concept.formula) || 0, //esto se debe cambiar para cuando se empiecen a usar formulas ,
 			description:'',
 			status: 'ACTIVE',
 			payroll_concept_name: payroll_concept.name,
@@ -331,15 +350,14 @@ export class SavePayrollComponent extends BaseComponent implements OnInit {
 		});
 	}
 
-	mapPayrollValues(payroll_values:Payroll_Value[])
+	mapPayrollValues(payroll_values:Payroll_Value[]): CPayroll_Value[]
 	{
 		return payroll_values.map((payroll_value)=>
 		{
 			let payroll_concept = this.payroll_concept_list.find((payroll_concept)=>payroll_concept.id == payroll_value.payroll_concept_id);
 			return {
 				...payroll_value,
-				payroll_concept_name: payroll_concept?.name ?? '',
-				type: payroll_concept?.type ?? ''
+				payroll_concept_name: payroll_concept?.name ?? ''
 			}
 		});
 	}
@@ -403,6 +421,9 @@ export class SavePayrollComponent extends BaseComponent implements OnInit {
 								payroll_id: response.id,
 								payroll_concept_id: pcv.payroll_concept_id,
 								value: pcv.value,
+								type: pcv.type,
+								status: 'ACTIVE',
+								description: pcv.description,
 							})
 						}
 					});
@@ -417,7 +438,7 @@ export class SavePayrollComponent extends BaseComponent implements OnInit {
 			.subscribe((response)=>
 			{
 				this.showSuccess('Nómina creada correctamente');
-				this.router.navigate(['/edit-payroll/'+response.payroll.id]);
+				this.router.navigate(['/edit-payroll', response.payroll.id]);
 
 			}, (error)=>
 			{
@@ -426,22 +447,19 @@ export class SavePayrollComponent extends BaseComponent implements OnInit {
 		}
 		else
 		{
-			//updating the payroll
-			this.subs.sink = this.rest_payroll_info.update(this.payroll_info).pipe
+			//updating the payroll: the payroll_info endpoint expects { payroll, values }
+			let payroll_info_to_update: PayrollInfo = {
+				payroll: this.payroll_info.payroll,
+				values: this.payroll_info.payroll_values,
+				user: this.selected_user ?? undefined
+			};
+			this.subs.sink = this.rest_payroll_info.update(payroll_info_to_update)
 			.subscribe((response)=>
 			{
-				if (response.payroll_values)
+				this.payroll_info.payroll = response.payroll;
+				if (response.values)
 				{
-					this.payroll_info.payroll_values = response.payroll_values.map((pcv)=>
-					{
-						let payroll_concept = this.payroll_concept_list.find((payroll_concept)=>payroll_concept.id == pcv.payroll_concept_id);
-						return {
-							...pcv,
-							payroll_concept_name: payroll_concept?.name ?? '',
-							type: payroll_concept?.type ?? ''
-						}
-					});
-
+					this.payroll_info.payroll_values = this.mapPayrollValues(response.values);
 				}
 				this.showSuccess('Nómina actualizada correctamente');
 			}, (error)=>
@@ -451,7 +469,7 @@ export class SavePayrollComponent extends BaseComponent implements OnInit {
 		}
 	}
 
-	removePayrollValue(payroll_value:CPayroll_Value)
+	removePayrollValue(payroll_value: CPayroll_Value)
 	{
 		//this.payroll_info.payroll_values = this.payroll_info.payroll_values.filter((pcv)=>pcv.payroll_concept_id != payroll_value.payroll_concept_id);
 		payroll_value.status = 'DELETED'

@@ -100,7 +100,7 @@
 							<button type="button" class="btn btn-primary mx-1" (click)="addToStock(purchase_info)" *ngIf="purchase_info.purchase.stock_status == 'PENDING' && rest.user_permission.add_purchases">
 								Ingresar Inventario
 							</button>
-							<a  class="btn btn-primary" *ngIf="purchase_info.shipping"  [routerLink]="['/view-shipping',purchase_info.shipping.id]">Envío</a>
+							<a  class="btn btn-primary" *ngIf="purchase_info.shipping"  [attr.href]="external_base_url + '/#/view-shipping/' + purchase_info.shipping.id">Envío</a>
 						</td>
 					</tr>
 					<tr *ngIf="purchase_info_list.length == 0 && !is_loading" colspan="5">

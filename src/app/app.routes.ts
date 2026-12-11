@@ -52,12 +52,10 @@ export const routes: Routes = [
 			{path: 'close-shift', loadComponent: () => import('./pages/close-shift/close-shift.component').then(m => m.CloseShiftComponent)},
 			{path: 'list-cash-close-detail/:id', loadComponent: () => import('./pages/list-cash-close-detail/list-cash-close-detail.component').then(m => m.ListCashCloseDetailComponent), canActivate: [authGuard]},
 			{path: 'save-production-payment', loadComponent: () => import('./pages/save-production-payment/save-production-payment.component').then(m => m.SaveProductionPaymentComponent), canActivate: [authGuard]},
-			/*
 			{path: 'save-payroll-concept', loadComponent: () => import('./pages/save-payroll-concept/save-payroll-concept.component').then(m => m.SavePayrollConceptComponent), canActivate: [authGuard]},
 			{path: 'create-payroll', loadComponent: () => import('./pages/save-payroll/save-payroll.component').then(m => m.SavePayrollComponent), canActivate: [authGuard]},
 			{path: 'edit-payroll/:id', loadComponent: () => import('./pages/save-payroll/save-payroll.component').then(m => m.SavePayrollComponent), canActivate: [authGuard]},
 			{path: 'list-payroll', loadComponent: () => import('./pages/list-payroll/list-payroll.component').then(m => m.ListPayrollComponent), canActivate: [authGuard]},
-			*/
 			{path: 'save-worklog-rules', loadComponent: () => import('./pages/save-worklog-rules/save-worklog-rules.component').then(m => m.SaveWorklogRulesComponent), canActivate: [authGuard]},
 			{path: 'search-serial', loadComponent: () => import('./pages/search-serial/search-serial.component').then(m => m.SearchSerialComponent), canActivate: [authGuard]},
 			{path: 'rentals', loadChildren: () => import('./modules/rentals/rentals.module').then(m => m.RentalsModule)},

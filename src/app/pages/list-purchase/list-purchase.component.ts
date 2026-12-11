@@ -41,6 +41,7 @@ export class ListPurchaseComponent extends BaseComponent implements OnInit
 	currency_rate_list:Currency_Rate[] = [];
 	provider_list:User[] = [];
 	store_list: Store[] = [];
+	external_base_url: string = this.rest.getExternalAppUrl();
 
 	shipping_guide:string = '';
 	shipping_date:string = '';

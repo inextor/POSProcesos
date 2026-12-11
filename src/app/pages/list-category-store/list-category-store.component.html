@@ -43,7 +43,7 @@
 						<td>{{ i.store.name }}</td>
 						<td>{{ i.category_store.pos_preference }}</td>
 						<td>
-							<a [routerLink]="['/edit-category-store', i.category_store.id]" class="btn btn-sm btn-warning">Edit</a>
+							<a [attr.href]="external_base_url + '/#/category-store'" class="btn btn-sm btn-warning">Edit</a>
 						</td>
 					</tr>
 				</tbody>

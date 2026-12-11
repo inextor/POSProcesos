@@ -10,7 +10,7 @@
 							<div>
 								<img [src]="client_image_url" style="max-width:30px;max-height:30px;margin-right:10px;">
 								@if (order_info.client) {
-									<a [routerLink]="['/view-client', order_info.order.client_user_id]">{{order_info.client.name}}</a>
+									<a [attr.href]="external_base_url + '/#/view-client/' + order_info.order.client_user_id">{{order_info.client.name}}</a>
 								}
 								@if (!order_info.order.client_user_id) {
 									<b>{{order_info.order.client_name}}</b>
@@ -67,7 +67,7 @@
 							<div class="col-6 col-md-4 py-2">
 								<label>Cotización</label>
 								<div class="fw-bold">
-									<a [routerLink]="['/view-quote', order_info.order.quote_id]">#{{order_info.order.quote_id}}</a>
+									<a [attr.href]="external_base_url + '/#/view-quote/' + order_info.order.quote_id">#{{order_info.order.quote_id}}</a>
 								</div>
 							</div>
 						}
@@ -423,7 +423,7 @@
 														<span>{{io.category?.name | titlecase}} - {{io.item.name | titlecase}}</span>
 													}
 													@if (rest.user_permission.add_items) {
-														<a [routerLink]="['/edit-item', io.item.id]">{{io.category?.name | titlecase}} - {{io.item.name | titlecase}}</a>
+														<a [attr.href]="external_base_url + '/#/edit-item/' + io.item.id">{{io.category?.name | titlecase}} - {{io.item.name | titlecase}}</a>
 													}
 													<app-item-info-button [item_id]="io.item.id" [btn_class]="'btn btn-sm btn-primary ms-1 d-print-none'"></app-item-info-button>
 													@if (io.order_item.delivery_status != 'DELIVERED' && order_info.order.status != 'CANCELLED') {
@@ -676,7 +676,7 @@
 							<div class="row my-1 ms-0 me-0">
 								<div class="col-4 p-0 fw-bold">
 									{{coii_response | itemName}} -
-									<a [routerLink]="['/edit-response', response.response.id]">
+									<a [attr.href]="external_base_url + '/#/edit-response/' + response.response.id">
 										{{response.response.title}}
 									</a>
 								</div>

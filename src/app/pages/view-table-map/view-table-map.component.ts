@@ -19,6 +19,7 @@ import { ModalComponent } from '../../components/modal/modal.component';
 export class ViewTableMapComponent extends BaseComponent implements OnInit
 {
 	table_info_array: TableInfo[] = [];
+	external_base_url: string = this.rest.getExternalAppUrl();
 	selected_table_info: TableInfo | null = null;
 	show_orders: boolean = false;
 
