@@ -471,7 +471,8 @@ export class CashCloseTicketBuilder {
 	}
 
 	private buildExpenses(): string {
-		const keys = Object.keys(this.data.expense_movements_qtys || {}).sort();
+		// No sort: keep the same order as the browser receipt (insertion order).
+		const keys = Object.keys(this.data.expense_movements_qtys || {});
 		const payments = this.data.expense_payments || [];
 		if (!keys.length && !payments.length) return '';
 		const maxCols = this.getEncoderMaxColumns('a');
@@ -539,7 +540,8 @@ export class CashCloseTicketBuilder {
 	}
 
 	private buildIncomeMethods(): string {
-		const keys = Object.keys(this.data.movements_qtys || {}).sort();
+		// No sort: keep the same order as the browser receipt (insertion order).
+		const keys = Object.keys(this.data.movements_qtys || {});
 		if (!keys.length) return '';
 		const maxCols = this.getEncoderMaxColumns('a');
 		let xml = '<Feed lines="1"></Feed>\n';

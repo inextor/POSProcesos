@@ -4,6 +4,17 @@ import { authGuard } from './modules/shared/finger/auth.guard';
 
 export const routes: Routes = [
 	{path: 'login', loadComponent: () => import('./pages/login/login.component').then(m => m.LoginComponent)},
+	// Print corte pages live outside the Home frame (no menu/page-structure),
+	// like legacy POS, so browser printing is not disturbed by the app layout.
+	{path: 'print-corte/1/:id', loadComponent: () => import('./pages/print-cash-closing/print-cash-closing.component').then(m => m.PrintCashClosingComponent), canActivate: [authGuard]},
+	{path: 'print-corte/1/:id/:cerrar', loadComponent: () => import('./pages/print-cash-closing/print-cash-closing.component').then(m => m.PrintCashClosingComponent), canActivate: [authGuard]},
+	{path: 'print-corte/1/:id/:cerrar/:print', loadComponent: () => import('./pages/print-cash-closing/print-cash-closing.component').then(m => m.PrintCashClosingComponent), canActivate: [authGuard]},
+	{path: 'print-corte/2/:id', loadComponent: () => import('./pages/print-cash-closing2/print-cash-closing2.component').then(m => m.PrintCashClosing2Component), canActivate: [authGuard]},
+	{path: 'print-corte/2/:id/:cerrar', loadComponent: () => import('./pages/print-cash-closing2/print-cash-closing2.component').then(m => m.PrintCashClosing2Component), canActivate: [authGuard]},
+	{path: 'print-corte/2/:id/:cerrar/:print', loadComponent: () => import('./pages/print-cash-closing2/print-cash-closing2.component').then(m => m.PrintCashClosing2Component), canActivate: [authGuard]},
+	{path: 'print-corte/3/:id', loadComponent: () => import('./pages/print-cash-closing3/print-cash-closing3.component').then(m => m.PrintCashClosing3Component), canActivate: [authGuard]},
+	{path: 'print-corte/3/:id/:cerrar', loadComponent: () => import('./pages/print-cash-closing3/print-cash-closing3.component').then(m => m.PrintCashClosing3Component), canActivate: [authGuard]},
+	{path: 'print-corte/3/:id/:cerrar/:print', loadComponent: () => import('./pages/print-cash-closing3/print-cash-closing3.component').then(m => m.PrintCashClosing3Component), canActivate: [authGuard]},
 	{
 		path: '',
 		loadComponent: () => import('./pages/home/home.component').then(m => m.HomeComponent),
@@ -51,15 +62,6 @@ export const routes: Routes = [
 			{path: 'edit-shipping/:id', loadComponent: () => import('./pages/save-shipping/save-shipping.component').then(m => m.SaveShippingComponent), canActivate: [authGuard]},
 			{path: 'close-shift', loadComponent: () => import('./pages/close-shift/close-shift.component').then(m => m.CloseShiftComponent)},
 			{path: 'list-cash-close-detail/:id', loadComponent: () => import('./pages/list-cash-close-detail/list-cash-close-detail.component').then(m => m.ListCashCloseDetailComponent), canActivate: [authGuard]},
-			{path: 'print-corte/1/:id', loadComponent: () => import('./pages/print-cash-closing/print-cash-closing.component').then(m => m.PrintCashClosingComponent), canActivate: [authGuard]},
-			{path: 'print-corte/1/:id/:cerrar', loadComponent: () => import('./pages/print-cash-closing/print-cash-closing.component').then(m => m.PrintCashClosingComponent), canActivate: [authGuard]},
-			{path: 'print-corte/1/:id/:cerrar/:print', loadComponent: () => import('./pages/print-cash-closing/print-cash-closing.component').then(m => m.PrintCashClosingComponent), canActivate: [authGuard]},
-			{path: 'print-corte/2/:id', loadComponent: () => import('./pages/print-cash-closing2/print-cash-closing2.component').then(m => m.PrintCashClosing2Component), canActivate: [authGuard]},
-			{path: 'print-corte/2/:id/:cerrar', loadComponent: () => import('./pages/print-cash-closing2/print-cash-closing2.component').then(m => m.PrintCashClosing2Component), canActivate: [authGuard]},
-			{path: 'print-corte/2/:id/:cerrar/:print', loadComponent: () => import('./pages/print-cash-closing2/print-cash-closing2.component').then(m => m.PrintCashClosing2Component), canActivate: [authGuard]},
-			{path: 'print-corte/3/:id', loadComponent: () => import('./pages/print-cash-closing3/print-cash-closing3.component').then(m => m.PrintCashClosing3Component), canActivate: [authGuard]},
-			{path: 'print-corte/3/:id/:cerrar', loadComponent: () => import('./pages/print-cash-closing3/print-cash-closing3.component').then(m => m.PrintCashClosing3Component), canActivate: [authGuard]},
-			{path: 'print-corte/3/:id/:cerrar/:print', loadComponent: () => import('./pages/print-cash-closing3/print-cash-closing3.component').then(m => m.PrintCashClosing3Component), canActivate: [authGuard]},
 			{path: 'save-production-payment', loadComponent: () => import('./pages/save-production-payment/save-production-payment.component').then(m => m.SaveProductionPaymentComponent), canActivate: [authGuard]},
 			{path: 'save-payroll-concept', loadComponent: () => import('./pages/save-payroll-concept/save-payroll-concept.component').then(m => m.SavePayrollConceptComponent), canActivate: [authGuard]},
 			{path: 'create-payroll', loadComponent: () => import('./pages/save-payroll/save-payroll.component').then(m => m.SavePayrollComponent), canActivate: [authGuard]},

@@ -54,6 +54,21 @@ describe('CashCloseTicketBuilder corte title', () => {
 		expect(xml).not.toContain('*CORTE DE CAJA*');
 	});
 
+	it('lists Formas de ingreso in browser order, not alphabetical', () => {
+		const data = makeData({
+			movements_qtys: {
+				'Efectivo': { total: 10, currency_id: 'MXN', equivalencia: 10 },
+				'Cheque': { total: 20, currency_id: 'MXN', equivalencia: 20 },
+				'Dolares': { total: 5, currency_id: 'USD', equivalencia: 95 }
+			},
+			currencies_total: 125
+		});
+		const xml = new CashCloseTicketBuilder(data, 48, 64).buildXml();
+		const formas = xml.slice(xml.indexOf('Formas de ingreso'));
+		expect(formas.indexOf('Efectivo')).toBeLessThan(formas.indexOf('Cheque'));
+		expect(formas.indexOf('Cheque')).toBeLessThan(formas.indexOf('Dolares'));
+	});
+
 	it('prints *CORTE DE CAJA* when Hades is on', () => {
 		const xml = new CashCloseTicketBuilder(makeData({ is_hades: true }), 48, 64).buildXml();
 		expect(xml).toContain('*CORTE DE CAJA*');
