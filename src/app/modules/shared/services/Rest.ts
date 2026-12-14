@@ -105,10 +105,17 @@ export class Rest<U,T>
 		return headers;
 	}
 
-	get(id:any):Observable<T>
+	get(id:any, extra_params?:Record<string,string|number>):Observable<T>
 	{
 		let params = new HttpParams();
 		params = params.set('id',''+id);
+		if( extra_params )
+		{
+			for( let i in extra_params )
+			{
+				params = params.set(i,''+extra_params[i]);
+			}
+		}
 		return this.http.get<T>(`${this.domain_configuration.domain}/${this.url_base}`,{params,headers:this.getSessionHeaders(),withCredentials:true}).pipe( retry(2) );
 	}
 

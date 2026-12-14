@@ -1,0 +1,311 @@
+@if (cash_close_info) {
+	<div class="container-fluid pb-3 corte_de_caja">
+		<div class="text-center">
+			<img [src]="image_path" class="image_logo">
+		</div>
+		<h4>
+			{{corte_title_display}}
+		</h4>
+		<div class="d-print-none">
+			<button type="button" class="btn btn-primary" (click)="printDirect()">
+				Imprimir
+			</button>
+			@if (usb_enabled) {
+				<button type="button" class="btn btn-secondary ms-2" (click)="printUsb($event)">
+					Imprimir ticket
+				</button>
+			}
+		</div>
+		<div>
+			Solicitado por:
+			<b class="float-end">
+				{{cash_close_info.user?.name}}
+			</b>
+		</div>
+		<div>
+			Fecha:
+			<b class="float-end">
+				{{current_date | shortDate: 'full'}}
+			</b>
+		</div>
+		<div>
+			Hora:
+			<b class="float-end">
+				{{current_date | date: 'h:mm a'}}
+			</b>
+		</div>
+		<div>
+			De:
+			<b class="float-end">
+				{{cash_close_info.cash_close.start | shortDate}}
+			</b>
+		</div>
+		<div>
+			A:
+			<b class="float-end">
+				{{cash_close_info.cash_close.end | shortDate}}
+			</b>
+		</div>
+		<hr>
+		<h4 class="mt-3">
+			ARTICULOS
+		</h4>
+		<div class="row border-bottom mx-0">
+			<div class="col-9 text-end">
+				Cantidad
+			</div>
+			<div class="col-3 text-end">
+				Precio
+			</div>
+		</div>
+		@for (item_sale of item_sale_array; track item_sale.name_display) {
+			<div class="row mx-0">
+				<div class="col-4 px-0">
+					{{item_sale.name_display}}
+				</div>
+				@if (!item_sale.is_refund) {
+					<div class="col-4 px-0 text-end">
+						{{item_sale.qty | number}} × {{item_sale.unitary_price | number:'1.2-2'}}
+					</div>
+				}
+				@if (item_sale.is_refund) {
+					<div class="col-4 px-0 text-end">
+						{{item_sale.qty | number}} × DEVOLUCION
+					</div>
+				}
+				<div class="col-4 px-0 text-end">
+					{{item_sale.total_value | number:'1.2-2'}}
+				</div>
+			</div>
+		}
+		<div class="row border-top mx-0">
+			<div class="col-6 px-0 fw-bold">
+				Total Ventas
+			</div>
+			<div class="col-6 px-0 fw-bold text-end">
+				{{item_total | currency:'$'}}
+			</div>
+		</div>
+		@if (cash_close_info.funds.length || ares_cash_held) {
+			<h4 class="mt-3">
+				Fondo
+			</h4>
+			@if (ares_cash_held) {
+				<div class="row mx-0">
+					<div class="col-6 px-0">
+						{{cash_close_info.cash_close.start | shortDate}}
+					</div>
+					<div class="col-6 px-0 text-end">
+						{{ares_cash_held | currency:'$'}} MXN
+					</div>
+				</div>
+			}
+			@for (fund of cash_close_info.funds; track fund.id) {
+				<div class="row mx-0">
+					<div class="col-6 px-0">
+						{{fund.created | shortDate: 'full'}}
+					</div>
+					<div class="col-6 px-0 text-end">
+						{{fund.amount | currency:'$'}} {{fund.currency_id}}
+					</div>
+				</div>
+			}
+		}
+		@if (expenses_payments_array.length || expense_movement_entry_array.length) {
+			<h4 class="mt-3">
+				Gastos
+			</h4>
+			@for (payment of expenses_payments_array; track payment.id) {
+				<div class="row mx-0">
+					<div class="col-6 px-0">
+						{{payment.created | shortDate: 'full'}} - {{payment.concept_display}}
+					</div>
+					<div class="col-6 px-0 text-end">
+						{{payment.payment_amount | currency:'$'}} {{payment.currency_id}}
+					</div>
+				</div>
+			}
+			@if (!expenses_payments_array.length) {
+				@for (entry of expense_movement_entry_array; track entry.key) {
+					<div class="row mx-0">
+						<div class="col-6 px-0">
+							{{entry.key | titlecase}}
+						</div>
+						<div class="col-6 px-0 text-end">
+							{{entry.total | currency:'$'}} {{entry.currency_id}}
+						</div>
+					</div>
+				}
+			}
+			<div class="row mx-0 border-top">
+				<div class="col-6 px-0 fw-bold">
+					Total Gastos
+				</div>
+				<div class="col-6 px-0 fw-bold text-end">
+					{{total_expenses_all | currency:'$'}}
+				</div>
+			</div>
+		}
+		@if (withdrawals_array.length) {
+			<h4 class="mt-3">
+				Retiros
+			</h4>
+			@for (withdrawal of withdrawals_array; track withdrawal.id) {
+				<div class="row mx-0">
+					<div class="col-6 px-0">
+						{{withdrawal.created | shortDate: 'full'}} - {{withdrawal.note}}
+					</div>
+					<div class="col-6 px-0 text-end">
+						{{withdrawal.amount | currency:'$'}} {{withdrawal.currency_id}}
+					</div>
+				</div>
+			}
+			<div class="row mx-0 border-top">
+				<div class="col-6 px-0 fw-bold">
+					Total Retiros
+				</div>
+				<div class="col-6 px-0 fw-bold text-end">
+					{{total_withdrawals | currency:'$'}}
+				</div>
+			</div>
+		}
+		<h4 class="mt-3">
+			CAJA
+		</h4>
+		<div class="row mx-0">
+			<div class="col-6 px-0 fw-bold">
+				Total Ventas
+			</div>
+			<div class="col-6 px-0 fw-bold text-end">
+				{{item_total | currency:'$'}}
+			</div>
+		</div>
+		<div class="row mx-0 border-top black">
+			<div class="col-6 px-0">
+				Credito
+			</div>
+			<div class="col-6 px-0 text-end">
+				{{total_credit | currency:'$'}}
+			</div>
+		</div>
+		<div class="row mx-0 border-top">
+			<div class="col-6 px-0">
+				Descuentos
+			</div>
+			<div class="col-6 px-0 text-end">
+				{{total_discount | currency:'$'}}
+			</div>
+		</div>
+		<div class="row mx-0 border-top">
+			<div class="col-6 px-0">
+				Total Pagos de Ventas
+			</div>
+			<div class="col-6 px-0 text-end">
+				{{total_income_sales | currency:'$'}}
+			</div>
+		</div>
+		<div class="row mx-0 border-top">
+			<div class="col-6 px-0">
+				Total Otros Pagos
+			</div>
+			<div class="col-6 px-0 text-end">
+				{{total_income_other | currency:'$'}}
+			</div>
+		</div>
+		<div class="row mx-0 border-top">
+			<div class="col-6 px-0">
+				Gastos
+			</div>
+			<div class="col-6 px-0 text-end">
+				{{total_expenses | currency:'$'}}
+			</div>
+		</div>
+		<div class="row mx-0 border-top">
+			<div class="col-6 px-0">
+				Retiros
+			</div>
+			<div class="col-6 px-0 text-end">
+				{{total_withdrawals | currency:'$'}}
+			</div>
+		</div>
+		<div class="row mx-0 border-top">
+			<div class="col-6 px-0">
+				Cancelaciones
+			</div>
+			<div class="col-6 px-0 text-end">
+				{{total_returns | currency:'$'}}
+			</div>
+		</div>
+		<div class="row mx-0 border-top">
+			<div class="col-6 px-0">
+				Total Fondos
+			</div>
+			<div class="col-6 px-0 text-end">
+				{{total_funds | currency:'$'}}
+			</div>
+		</div>
+		<div class="row mx-0 border-top">
+			<div class="col-6 px-0">
+				Total Ingresos
+			</div>
+			<div class="col-6 px-0 text-end">
+				{{total_income | currency:'$'}}
+			</div>
+		</div>
+		<div class="row border-top black mx-0">
+			<div class="col-6 fw-bold px-0">
+				Total en caja
+			</div>
+			<div class="col-6 fw-bold text-end px-0">
+				{{total_in_caja | currency:'$'}}
+			</div>
+			<div class="col-6 fw-bold px-0">
+				Efectivo En Caja
+			</div>
+			<div class="col-6 fw-bold px-0">
+				{{cash_close_info.cash_close.cash_on_hand | currency}}
+			</div>
+			<div class="col-6 fw-bold px-0">
+				Diferencia
+			</div>
+			<div class="col-6 fw-bold px-0">
+				{{diferencia_caja | currency}}
+			</div>
+		</div>
+		<div class="tex-bold">
+			Notas
+		</div>
+		<div class="mb-3">
+			{{cash_close_info.cash_close.note}}
+		</div>
+		<h4 class="mt-3 mx-0">
+			Formas de ingreso
+		</h4>
+		@for (entry of movement_entry_array; track entry.key) {
+			<div class="row mx-0">
+				<div class="col-6 px-0">
+					{{entry.key | titlecase}}
+				</div>
+				<div class="col-3 px-0 text-end">
+					@if (entry.is_usd) {
+						<span>
+							{{entry.total | currency:'$'}} × {{currency_rate.rate | number:'1.2-2'}}
+						</span>
+					}
+				</div>
+				<div class="col-3 px-0 text-end">
+					{{entry.equivalencia | currency:'$'}}
+				</div>
+			</div>
+		}
+		<div class="row mx-0 border-top">
+			<div class="col-6 px-0 fw-bold">
+				Total
+			</div>
+			<div class="col-6 px-0 fw-bold text-end">
+				{{currencies_total | currency:'$'}}
+			</div>
+		</div>
+	</div>
+}
+

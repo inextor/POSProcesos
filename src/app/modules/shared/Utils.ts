@@ -533,6 +533,17 @@ export class Utils
 		return null;
 	}
 
+	public static formatMoney(amount: number, currency: string = 'USD'): string {
+		if (isNaN(amount) || amount === null || amount === undefined) {
+			amount = 0;
+		}
+		const formatter = new Intl.NumberFormat('en-US', {
+			style: 'currency',
+			currency: 'USD',
+		});
+		return formatter.format(amount);
+	}
+
 	static getDateString(value:any, include_time:boolean = true):string
 	{
 		let simple_date_regex = /^\d{4}(-\d\d){2}$/;

@@ -105,6 +105,9 @@ export class LoginComponent extends BaseComponent implements OnInit {
 					localStorage.setItem("user_permission", JSON.stringify(response.user_permission));
 					localStorage.setItem('session', JSON.stringify(response.session));
 					this.rest.session_start = this.rest.getSessionStart();
+					if (response.user.store_id) {
+						this.rest.loadAvailablePrinters(response.user.store_id);
+					}
 				}
 				return response;
 			}));

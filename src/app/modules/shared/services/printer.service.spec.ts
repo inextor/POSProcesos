@@ -1,4 +1,4 @@
-import { PrinterService, isPreWriteUsbError, resolveEncoderModel, resolveFontBColumns, snapEncoderColumns } from './printer.service';
+import { PRINTER_PREFERENCES_KEY, PrinterService, isPreWriteUsbError, resolveEncoderModel, resolveFontBColumns, snapEncoderColumns } from './printer.service';
 import { Printer } from '../RestModels/Printer';
 
 function makePrinter(over: Partial<Printer> = {}): Printer {
@@ -66,6 +66,54 @@ describe('resolveEncoderModel', () => {
 
 	it('defaults a missing model', () => {
 		expect(resolveEncoderModel(null)).toBe('bixolon-srp350iii');
+	});
+});
+
+describe('autoSelectPrinter (legacy localStorage obtaining flow)', () => {
+	beforeEach(() => {
+		localStorage.removeItem(PRINTER_PREFERENCES_KEY);
+	});
+
+	it('seeds the user server-side printer when the device has none', () => {
+		const service = new PrinterService();
+		service.available_printers = [makePrinter({ id: 3 }), makePrinter({ id: 7 })];
+		const selected = service.autoSelectPrinter({ printer_id: 7 } as any);
+		expect(selected?.id).toBe(7);
+		expect(service.getPosPrinter()?.id).toBe(7);
+		expect(service.isUsbPrintingEnabled()).toBeTrue();
+		expect(service.loadLocalPreferences().pos_printer_id).toBe(7);
+	});
+
+	it('falls back to the first store printer when the user has none', () => {
+		const service = new PrinterService();
+		service.available_printers = [makePrinter({ id: 3 }), makePrinter({ id: 7 })];
+		const selected = service.autoSelectPrinter({ printer_id: null } as any);
+		expect(selected?.id).toBe(3);
+		expect(service.loadLocalPreferences().print_method).toBe('USB');
+	});
+
+	it('never overwrites a POS printer already configured on this device', () => {
+		const service = new PrinterService();
+		service.available_printers = [makePrinter({ id: 3 }), makePrinter({ id: 7 })];
+		service.saveLocalPreferences({ print_method: 'USB', pos_printer_id: 3, kitchen_printer_ids: [] });
+		const selected = service.autoSelectPrinter({ printer_id: 7 } as any);
+		expect(selected?.id).toBe(3);
+	});
+
+	it('returns null when the store has no printers', () => {
+		const service = new PrinterService();
+		service.available_printers = [];
+		expect(service.autoSelectPrinter({ printer_id: 7 } as any)).toBeNull();
+		expect(service.isUsbPrintingEnabled()).toBeFalse();
+	});
+});
+
+describe('testConnection', () => {
+	it('fails with a visible message when the printer has no vendor/product IDs', async () => {
+		const service = new PrinterService();
+		const result = await service.testConnection(makePrinter({ vendor_id: null }), null);
+		expect(result.success).toBeFalse();
+		expect(result.message).toContain('Vendor ID');
 	});
 });
 

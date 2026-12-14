@@ -1,4 +1,4 @@
-import { Address, Answer, Attachment, Bank_Account, Bank_Movement_Bill, Batch_Record, Bill, Cash_Close, Cash_Count, Bank_Movement, Bank_Movement_Order, Category, Consignment_Received, Consignment_Received_Item, Consignment_Received_Item_Batch, Consignment_Delivered, Consignment_Delivered_Item, Consignment_Delivered_Item_Batch, Delivery_Assignment, File_Type, Form, Item, Item_Attribute, Item_Exception, Item_Option, Item_Option_Value, Offer, Order, Order_Attachment, Order_Item, Order_Item_Batch, Order_Item_Exception, Order_Item_Response, Order_Item_Serial, Order_Offer, Order_Response, Payment, Period, Price, Price_List, Price_Log, Price_Type, Process, Production, Production_Area, Purchase, Purchase_Detail, Question, Requisition, Requisition_Item, Reservation, Reservation_Item, Reservation_Item_Serial, Response, Return_Assignment, Returned_Item, Returns, Sat_Factura, Serial, Serial_Image, Shipping, Shipping_Item, Stock_Record, Store, Subscription, Table, Task, Transfer, Transformation, Transformation_Input, Transformation_Output, Storage, User, User_Storage, Withdrawal } from "./RestModels";
+import { Address, Answer, Attachment, Bank_Account, Bank_Movement_Bill, Batch_Record, Bill, Cash_Close, Cash_Count, Bank_Movement, Bank_Movement_Order, Category, Consignment_Received, Consignment_Received_Item, Consignment_Received_Item_Batch, Consignment_Delivered, Consignment_Delivered_Item, Consignment_Delivered_Item_Batch, Currency_Rate, Delivery_Assignment, File_Type, Form, Fund, Item, Item_Attribute, Item_Exception, Item_Option, Item_Option_Value, Offer, Order, Order_Attachment, Order_Item, Order_Item_Batch, Order_Item_Exception, Order_Item_Response, Order_Item_Serial, Order_Offer, Order_Response, Payment, Period, Price, Price_List, Price_Log, Price_Type, Process, Production, Production_Area, Purchase, Purchase_Detail, Question, Requisition, Requisition_Item, Reservation, Reservation_Item, Reservation_Item_Serial, Response, Return_Assignment, Returned_Item, Returns, Sat_Factura, Serial, Serial_Image, Shipping, Shipping_Item, Stock_Record, Store, Subscription, Table, Task, Transfer, Transformation, Transformation_Input, Transformation_Output, Storage, User, User_Storage, Withdrawal } from "./RestModels";
 
 interface CSerial extends Serial
 {
@@ -343,6 +343,22 @@ export interface ReturnsInfo
 	cashier_user:User;
 	client_user:User | null;
 	store:Store;
+}
+
+export interface CashCloseInfo
+{
+	cash_close: Cash_Close;
+	cash_counts: Cash_Count[];
+	user?:User | null;
+	funds:Fund[];
+	store?:Store | null;
+	payments:Payment[];
+	withdrawals:Withdrawal[];
+	orders?:Order[];
+	item_sales:Record<string,any>[];
+	category_sales:Record<string,any>[];
+	movements:Bank_Movement[];
+	currency_rates:Currency_Rate[];
 }
 
 export interface AnswerInfo

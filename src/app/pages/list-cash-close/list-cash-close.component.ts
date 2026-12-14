@@ -29,8 +29,6 @@ export class ListCashCloseComponent extends BaseComponent implements OnInit
 	rest_user: RestSimple<User> = this.rest.initRestSimple('user');
 	rest_store: RestSimple<Store> = this.rest.initRestSimple('store');
 
-	external_base_url: string = this.rest.getExternalAppUrl();
-
 	cash_close_search: SearchObject<Cash_Close> = this.rest_cash_close.getEmptySearch();
 	cash_close_array: CCashClose[] = [];
 
@@ -119,10 +117,7 @@ export class ListCashCloseComponent extends BaseComponent implements OnInit
 
 	reprintCashClose(cash_close: CCashClose)
 	{
-		// USB reprint depends on PrinterService/CashCloseReportService, which are
-		// not ported yet. Keep the legacy fallback: open the print-corte page
-		// in the legacy app (no local print-corte route exists).
 		let receipt = this.rest.preferences.default_cash_close_receipt;
-		window.location.href = `${this.external_base_url}/#/print-corte/${receipt}/${cash_close.id}`;
+		this.router.navigate(['/print-corte', receipt, cash_close.id]);
 	}
 }

@@ -4,7 +4,8 @@ import { Rest,RestResponse, RestSimple, SearchObject } from './Rest';
 import { GetEmpty } from '../GetEmpty';
 import { OFFLINE_DB_SCHEMA } from '../OfflineDBSchema';
 import { ErrorMessage, Utils } from '../Utils';
-import { Image, Preferences, Price_Type, Sat_Factura, User, User_Permission } from '../RestModels';
+import { Image, Preferences, Price_Type, Printer, Sat_Factura, Ticket, User, User_Permission } from '../RestModels';
+import { COMANDA_PRINT_PREFS_KEY, PRINTER_PREFERENCES_KEY, PrinterService } from './printer.service';
 import { HttpHeaders, HttpClient, HttpParams } from '@angular/common/http'
 import { BehaviorSubject, mergeMap, Observable, of, Subject } from 'rxjs';
 import { environment } from '../../../../environments/environment';
@@ -110,13 +111,20 @@ export class RestService
 	//	OFFLINE_DB_SCHEMA.version,
 	//	OFFLINE_DB_SCHEMA.schema
 	//);
-	constructor(private http:HttpClient)
+	constructor(private http:HttpClient, private printerService:PrinterService)
 	{
 		this.user = this.getUserFromSession();
 		this.preferences = this.getPreferencesFromSession();
 		this.session_start = this.getSessionStart();
 		this.initSocketIo();
 		this.updates = this.updatesSubject.asObservable();
+
+		if (this.user && this.user.store_id) {
+			const store_id = this.user.store_id;
+			setTimeout(() => {
+				this.loadAvailablePrinters(store_id);
+			}, 100);
+		}
 	}
 
 	sendNotification(type:string,id:number,store_id?:number)
@@ -431,7 +439,7 @@ export class RestService
 			next: (response) =>
 			{
 				this.user = null;
-				localStorage.clear();
+				this.clearSessionStorage();
 				subs.unsubscribe();
 
 				if (redirect)
@@ -441,8 +449,112 @@ export class RestService
 			{
 				console.log('ocurrio un error al finalizar la sesion',error);
 				this.user = null;
-				localStorage.clear();
+				this.clearSessionStorage();
 				window.location.href = path;
+			}
+		});
+	}
+
+	// Device-level keys that must survive logout. The USB printer setup
+	// belongs to the device, not the user session: wiping it on every
+	// corte/logout would force reconfiguring the printer after each shift.
+	private device_local_storage_keys: string[] = [PRINTER_PREFERENCES_KEY, COMANDA_PRINT_PREFS_KEY];
+
+	clearSessionStorage(): void
+	{
+		const preserved = new Map<string, string | null>();
+		for (const key of this.device_local_storage_keys)
+		{
+			preserved.set(key, localStorage.getItem(key));
+		}
+
+		localStorage.clear();
+
+		preserved.forEach((value, key) =>
+		{
+			if (value !== null)
+			{
+				localStorage.setItem(key, value);
+			}
+		});
+	}
+
+	/**
+	 * Load available printers for a store.
+	 * Called after login (and on session restore) to populate
+	 * PrinterService.available_printers, auto-select the POS printer in
+	 * localStorage, and load its ticket config. Ported from legacy POS.
+	 */
+	loadAvailablePrinters(store_id: number): void
+	{
+		let rest_printer = this.initRestSimple<Printer>('printer');
+		rest_printer.search({
+			limit: 9999,
+			eq: { store_id: store_id },
+			sort_order: ['name_ASC']
+		}).subscribe({
+			next: (response) =>
+			{
+				this.printerService.available_printers = response.data;
+				console.log('Available printers loaded:', this.printerService.available_printers.length);
+				this.autoSelectPrinterAndLoadTicket();
+			},
+			error: (error) =>
+			{
+				console.warn('Error loading printers:', error);
+				this.printerService.available_printers = [];
+			}
+		});
+	}
+
+	autoSelectPrinterAndLoadTicket(): void
+	{
+		if (this.printerService.available_printers.length === 0) {
+			console.log('No printers available');
+			return;
+		}
+
+		const printer = this.printerService.autoSelectPrinter(this.user);
+
+		if (!printer) {
+			console.log('Selected printer not found');
+			return;
+		}
+
+		console.log('Using printer:', printer.name, 'ticket_id:', printer.ticket_id);
+
+		let rest_ticket = this.initRestSimple<Ticket>('ticket');
+		if (printer.ticket_id) {
+			rest_ticket.get(printer.ticket_id).subscribe({
+				next: (ticket) =>
+				{
+					this.printerService.setTicket(ticket);
+					console.log('Ticket loaded:', ticket.name);
+				},
+				error: (error) =>
+				{
+					console.warn('Error loading ticket:', error);
+					this.loadDefaultTicket();
+				}
+			});
+		} else {
+			console.log('Printer has no ticket_id, loading default ticket');
+			this.loadDefaultTicket();
+		}
+	}
+
+	loadDefaultTicket(): void
+	{
+		let rest_ticket = this.initRestSimple<Ticket>('ticket');
+		rest_ticket.search({ limit: 1, sort_order: ['id_ASC'] }).subscribe({
+			next: (response) =>
+			{
+				this.printerService.setTicket(response.data.length > 0 ? (response.data[0] ?? null) : null);
+			},
+			error: (error) =>
+			{
+				console.warn('Error loading ticket:', error);
+				this.printerService.setTicket(null);
 			}
 		});
 	}
@@ -860,6 +972,17 @@ export class RestService
 	{
 		this.hades_counter++;
 		this.has_hades = this.user_permission.hades>0 && this.hades_counter >= 5;
+	}
+
+	// Legacy name for the same flag (legacy POS calls it has_ares).
+	get has_ares():boolean
+	{
+		return this.has_hades;
+	}
+
+	set has_ares(value:boolean)
+	{
+		this.has_hades = value;
 	}
 
 	private _getParams(query:any):HttpParams

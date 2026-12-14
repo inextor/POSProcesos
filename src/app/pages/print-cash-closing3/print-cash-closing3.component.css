@@ -1,0 +1,47 @@
+
+
+.corte_de_caja
+{
+	background-color: white;
+	max-width:200px;
+	font-size: 9px;
+	margin: 0 0;
+}
+
+.corte_de_caja h4
+{
+	color: black;
+	font-size: 15px;
+	margin: 10px 0;
+}
+
+.corte_de_caja .border-top.black
+{
+	border-top: 2px solid black!important;
+}
+
+
+@media print
+{
+  .container-fluid
+  {
+    padding-right: 0! important;
+    padding-left: 0! important;
+  }
+	.image_logo
+	{
+	 	width:100%;
+		max-width:200px;
+		padding-bottom:5px
+	}
+}
+
+@media screen
+{
+	.image_logo
+	{
+	 	width:30%;
+		max-width:200px;
+		padding-bottom:5px
+	}
+}

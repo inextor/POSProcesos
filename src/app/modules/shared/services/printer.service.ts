@@ -2,6 +2,9 @@ import { Injectable } from '@angular/core';
 import { DatabaseStore } from '../Finger/DatabaseStore';
 import { OFFLINE_DB_SCHEMA } from '../OfflineDBSchema';
 import { Printer } from '../RestModels/Printer';
+import { Ticket } from '../RestModels/Ticket';
+import { User } from '../RestModels/User';
+import { CashCloseTicketBuilder, CashCloseTicketData } from '../../../classes/CashCloseTicketBuilder';
 
 export interface PrinterUsbConfig {
 	vendorId: number;
@@ -28,6 +31,21 @@ export interface ComandaPrintPrefs {
 }
 
 export const COMANDA_PRINT_PREFS_KEY = 'comanda_print_prefs';
+
+export const PRINTER_PREFERENCES_KEY = 'usb_printer_preferences';
+
+/**
+ * Local printer preferences stored in localStorage.
+ * Device-level configuration for which printers to use.
+ * Ported from the legacy PrinterService; the POS printer selection
+ * drives the cash-close USB receipt (printCashClose).
+ */
+export interface LocalPrinterPreferences {
+	print_method: 'USB' | 'BROWSER';
+	pos_printer_id: number | null;
+	kitchen_printer_ids: number[];
+	comanda_printer_by_id?: Record<number, number | null>;
+}
 
 /**
  * Line widths accepted by receipt-printer-encoder.esm.js.
@@ -116,6 +134,18 @@ export function isPreWriteUsbError(error: any): boolean {
 })
 export class PrinterService {
 	private print_chain: Promise<void> = Promise.resolve();
+
+	available_printers: Printer[] = [];
+
+	private current_ticket: Ticket | null = null;
+
+	setTicket(ticket: Ticket | null): void {
+		this.current_ticket = ticket;
+	}
+
+	getTicket(): Ticket | null {
+		return this.current_ticket;
+	}
 
 	constructor() {
 	}
@@ -254,6 +284,256 @@ export class PrinterService {
 		prefs.comanda_printer_by_id = map;
 		this.saveComandaPrintPrefs(prefs);
 		return prefs;
+	}
+
+	private getDefaultPreferences(): LocalPrinterPreferences {
+		return {
+			print_method: 'BROWSER',
+			pos_printer_id: null,
+			kitchen_printer_ids: [],
+			comanda_printer_by_id: {}
+		};
+	}
+
+	loadLocalPreferences(): LocalPrinterPreferences {
+		try {
+			const stored = localStorage.getItem(PRINTER_PREFERENCES_KEY);
+			if (stored) {
+				const parsed = JSON.parse(stored);
+				return {
+					print_method: parsed.print_method || 'BROWSER',
+					pos_printer_id: parsed.pos_printer_id ?? null,
+					kitchen_printer_ids: parsed.kitchen_printer_ids || [],
+					comanda_printer_by_id: parsed.comanda_printer_by_id || {}
+				};
+			}
+		} catch (e) {
+			console.warn('Error loading printer preferences:', e);
+		}
+		return this.getDefaultPreferences();
+	}
+
+	saveLocalPreferences(prefs: LocalPrinterPreferences): void {
+		try {
+			localStorage.setItem(PRINTER_PREFERENCES_KEY, JSON.stringify(prefs));
+		} catch (e) {
+			console.warn('Error saving printer preferences:', e);
+		}
+	}
+
+	/**
+	 * Resolve effective preferences: localStorage first, then the user's
+	 * server-side printer_id (user.printer_id) as fallback.
+	 * Ported verbatim from the legacy PrinterService.
+	 */
+	resolvePreferences(user: User | null): LocalPrinterPreferences {
+		const printer_id = user?.printer_id ?? null;
+
+		if (!printer_id) {
+			const prefs = this.loadLocalPreferences();
+			if (prefs.pos_printer_id === null) {
+				return prefs;
+			}
+			const cleared: LocalPrinterPreferences = {
+				print_method: prefs.print_method,
+				pos_printer_id: null,
+				kitchen_printer_ids: prefs.kitchen_printer_ids || [],
+				comanda_printer_by_id: prefs.comanda_printer_by_id || {}
+			};
+			this.saveLocalPreferences(cleared);
+			return cleared;
+		}
+
+		const prefs = this.loadLocalPreferences();
+
+		if (prefs.pos_printer_id) {
+			return prefs;
+		}
+
+		const resolved: LocalPrinterPreferences = {
+			print_method: 'USB',
+			pos_printer_id: printer_id,
+			kitchen_printer_ids: prefs.kitchen_printer_ids || [],
+			comanda_printer_by_id: prefs.comanda_printer_by_id || {}
+		};
+		this.saveLocalPreferences(resolved);
+		return resolved;
+	}
+
+	initializePrinterPreferences(storePrinters: Printer[]): void {
+		this.available_printers = storePrinters;
+		const local = this.loadLocalPreferences();
+
+		if (!local.pos_printer_id && storePrinters.length === 1) {
+			local.pos_printer_id = storePrinters[0].id;
+			local.print_method = 'USB';
+			this.saveLocalPreferences(local);
+			return;
+		}
+
+		let changed = false;
+
+		if (local.pos_printer_id && !storePrinters.find(p => p.id === local.pos_printer_id)) {
+			local.pos_printer_id = null;
+			changed = true;
+		}
+
+		const validKitchenIds = local.kitchen_printer_ids.filter(
+			id => storePrinters.find(p => p.id === id)
+		);
+		if (validKitchenIds.length !== local.kitchen_printer_ids.length) {
+			local.kitchen_printer_ids = validKitchenIds;
+			changed = true;
+		}
+
+		if (changed) {
+			this.saveLocalPreferences(local);
+		}
+	}
+
+	/**
+	 * Auto-select a POS printer when this device has none configured yet.
+	 * Prefers the user's server-side printer when it belongs to this store,
+	 * otherwise keeps the legacy first-printer guess. Never overwrites a
+	 * POS printer already configured on this device (localStorage wins).
+	 * Ported from legacy RestService.autoSelectPrinterAndLoadTicket
+	 * (the ticket-loading half lives in RestService.loadAvailablePrinters).
+	 */
+	autoSelectPrinter(user: User | null): Printer | null {
+		if (this.available_printers.length === 0) {
+			return null;
+		}
+
+		let prefs = this.loadLocalPreferences();
+
+		if (!prefs.pos_printer_id) {
+			const user_printer_id = user?.printer_id ?? null;
+			const user_printer = user_printer_id
+				? this.available_printers.find(p => p.id === user_printer_id)
+				: undefined;
+			const selected = user_printer ?? this.available_printers[0];
+			prefs.pos_printer_id = selected.id;
+			prefs.print_method = 'USB';
+			this.saveLocalPreferences(prefs);
+			console.log('Auto-selected printer:', selected.name);
+		}
+
+		return this.getPosPrinter();
+	}
+
+	getPosPrinter(): Printer | null {
+		const prefs = this.loadLocalPreferences();
+
+		if (prefs.print_method !== 'USB' || !prefs.pos_printer_id) {
+			return null;
+		}
+
+		return this.available_printers.find(p => p.id === prefs.pos_printer_id) || null;
+	}
+
+	isUsbPrintingEnabled(): boolean {
+		const prefs = this.loadLocalPreferences();
+		return prefs.print_method === 'USB' && prefs.pos_printer_id !== null;
+	}
+
+	/**
+	 * Test connection to a specific printer printing a test ticket.
+	 * Ported from the legacy PrinterService (select-printer-config page).
+	 */
+	async testConnection(printer: Printer, evt: Event | null = null): Promise<PrintResult> {
+		try {
+			const usbConfig = this.buildUsbConfig(printer);
+			const encoderConfig = this.buildEncoderConfig(printer);
+
+			const testXml = `<EscPos>
+				<Init/>
+				<Text justification="center" bold="true">TEST DE CONEXION</Text>
+				<Feed lines="1"/>
+				<Text justification="center">Impresora configurada correctamente</Text>
+				<Feed lines="1"/>
+				<Text justification="center">${printer.name || 'Sin nombre'}</Text>
+				<Text justification="center">Modelo: ${printer.model}</Text>
+				<Feed lines="3"/>
+				<Cut mode="partial"/>
+			</EscPos>`;
+
+			const printUsb = this.getPrintUsbFunction();
+			await printUsb(testXml, evt, usbConfig, printer.interface_number || 0, encoderConfig);
+
+			return {
+				success: true,
+				message: 'Conexion exitosa'
+			};
+		} catch (error: any) {
+			console.error('USB connection error:', error);
+
+			const rawMessage = typeof error === 'string' ? error : (error?.message || '');
+			let errorMessage = 'Error de conexion';
+			if (error?.name === 'NotFoundError' || /no device|not found/i.test(rawMessage)) {
+				errorMessage = 'Impresora no encontrada. Verifique que este conectada y los IDs sean correctos.';
+			} else if (error?.name === 'SecurityError' || /access denied|permission/i.test(rawMessage)) {
+				errorMessage = 'Permiso denegado por el sistema. Instale las reglas udev (udev/99-pos-usb-printers.rules), reconecte la impresora y reintente.';
+			} else if (/claim|busy|in use|occupied/i.test(rawMessage)) {
+				errorMessage = 'La interfaz USB esta ocupada. Si la impresora esta instalada en CUPS, elimine la cola del sistema e intente de nuevo.';
+			} else if (error?.name === 'NetworkError') {
+				errorMessage = 'Error de red USB. Intente desconectar y reconectar la impresora.';
+			} else if (rawMessage) {
+				errorMessage = rawMessage;
+			}
+
+			return {
+				success: false,
+				message: errorMessage,
+				error: error
+			};
+		}
+	}
+
+	/**
+	 * Print cash close receipt (same content as print-cash-closing2) using CashCloseTicketBuilder.
+	 * Ported from the legacy PrinterService.
+	 */
+	async printCashClose(
+		data: CashCloseTicketData,
+		copies: number,
+		evt: Event | null
+	): Promise<PrintResult> {
+		const printer = this.getPosPrinter();
+
+		if (!printer) {
+			return {
+				success: false,
+				message: 'No hay impresora USB configurada. Configure la impresora en ajustes.'
+			};
+		}
+
+		try {
+			const columns = this.buildEncoderConfig(printer).columns;
+
+			const builder = new CashCloseTicketBuilder(
+				data,
+				columns,
+				resolveFontBColumns(printer, columns),
+				this.getTicket()
+			);
+
+			const xml = builder.buildXml();
+
+			for (let i = 0; i < copies; i++) {
+				const result = await this.print(xml, printer, evt);
+				if (!result.success) {
+					return result;
+				}
+			}
+
+			return { success: true, message: 'Impresion exitosa' };
+		} catch (error: any) {
+			return {
+				success: false,
+				message: error?.message || 'Error desconocido',
+				error: error
+			};
+		}
 	}
 
 	private getPrintedItemsDb(): DatabaseStore {

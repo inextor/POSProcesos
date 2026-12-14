@@ -114,7 +114,7 @@ export class ListCashCloseDetailComponent extends BaseComponent implements OnIni
 
 		const payments$ = this.rest_payment_info.search(
 			{
-				eq: { status: 'ACTIVE', created_by_user_id: this.cash_close!.created_by_user_id, hades:1 },
+				eq: { status: 'ACTIVE', created_by_user_id: this.cash_close!.created_by_user_id, hades: this.rest.has_hades ? 1 : undefined },
 				ge: { created: since },
 				le: { created: created },
 				limit: 9999
@@ -161,7 +161,7 @@ export class ListCashCloseDetailComponent extends BaseComponent implements OnIni
 	getOrderIdsList(order_ids:number[])
 	{
 
-		this.rest_order_info.search({eq:{hades:1},csv: {id: order_ids }, limit: 9999 })
+		this.rest_order_info.search({eq:{hades: this.rest.has_hades ? 1 : undefined},csv: {id: order_ids }, limit: 9999 })
 
 		.subscribe({
 			next: (response: RestResponse<OrderInfo>) => {
