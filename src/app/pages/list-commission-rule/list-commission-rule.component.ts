@@ -24,7 +24,7 @@ interface CCommissionRule extends Commission_Rule
 	styleUrl: './list-commission-rule.component.css'
 })
 export class ListCommissionRuleComponent extends BaseComponent implements OnInit {
-	rest_commission_rule: RestSimple<Commission_Rule> = this.rest.initRestSimple('commission_rule', ['id', 'base_percent', 'discount_reduction_per_percent', 'formula', 'price_type_id', 'status', 'store_id', 'item_id', 'category_id', 'created_by_user_id', 'updated_by_user_id', 'created', 'updated']);
+	rest_commission_rule: RestSimple<Commission_Rule> = this.rest.initRestSimple('commission_rule', ['id', 'price_type_id', 'status', 'store_id', 'item_id', 'category_id', 'created_by_user_id', 'updated_by_user_id', 'created', 'updated']);
 	rest_store: RestSimple<Store> = this.rest.initRestSimple('store', ['id', 'name']);
 	rest_price_type: RestSimple<Price_Type> = this.rest.initRestSimple('price_type', ['id', 'name']);
 	rest_category: RestSimple<Category> = this.rest.initRestSimple('category', ['id', 'name']);
