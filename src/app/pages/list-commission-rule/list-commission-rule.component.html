@@ -13,6 +13,10 @@
       <thead>
         <tr>
           <th>ID</th>
+          <th>Artículo</th>
+          <th>Categoría</th>
+          <th>Sucursal</th>
+          <th>Tipo de Precio</th>
           <th>Porcentaje Base</th>
           <th>Reducción por Descuento</th>
           <th>Fórmula</th>
@@ -25,6 +29,10 @@
         @for (rule of commission_rule_array; track rule) {
           <tr>
             <td>{{ rule.id }}</td>
+            <td>{{ rule.item_name_display }}</td>
+            <td>{{ rule.category_name_display }}</td>
+            <td>{{ rule.store_name_display }}</td>
+            <td>{{ rule.price_type_name_display }}</td>
             <td>{{ rule.base_percent }}%</td>
             <td>{{ rule.discount_reduction_per_percent }}%</td>
             <td>
@@ -33,7 +41,14 @@
               }
             </td>
             <td>{{ rule.status }}</td>
-            <td>{{ rule.updated | shortDate: 'relative' }}</td>
+            <td>
+              {{ rule.updated | shortDate: 'relative' }}
+              @if (rule.updated_by_user_name_display) {
+                <div class="text-muted small">
+                  {{ rule.updated_by_user_name_display }}
+                </div>
+              }
+            </td>
             <td>
               <a [routerLink]="['/edit-commission-rule', rule.id]" class="btn btn-primary btn-sm me-1">Editar</a>
               <button type="button" class="btn btn-danger btn-sm" (click)="delete(rule)">Eliminar</button>
