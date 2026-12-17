@@ -19,7 +19,7 @@
           <th>Tipo de Precio</th>
           <th>Estatus</th>
           <th>Modificado</th>
-          <th>Acciones</th>
+          <th class="text-end">Acciones</th>
         </tr>
       </thead>
       <tbody>
@@ -39,7 +39,7 @@
                 </div>
               }
             </td>
-            <td>
+            <td class="text-end">
               <a [routerLink]="['/edit-commission-rule', rule.id]" class="btn btn-primary btn-sm me-1">Editar</a>
               <button type="button" class="btn btn-danger btn-sm" (click)="delete(rule)">Eliminar</button>
             </td>
