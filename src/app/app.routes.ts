@@ -214,6 +214,7 @@ export const routes: Routes = [
 			{path: 'list-provider-bills/:id', loadComponent: () => import('./pages/list-provider-bills/list-provider-bills.component').then(m => m.ListProviderBillsComponent), canActivate: [authGuard]},
 			{path: 'list-batch-record', loadComponent: () => import('./pages/list-batch-record/list-batch-record.component').then(m => m.ListBatchRecordComponent), canActivate: [authGuard]},
 			{path: 'list-storage-record', loadComponent: () => import('./pages/list-storage-record/list-storage-record.component').then(m => m.ListStorageRecordComponent), canActivate: [authGuard]},
+			{path: 'business-summary', loadComponent: () => import('./pages/business-summary/business-summary.component').then(m => m.BusinessSummaryComponent), canActivate: [authGuard]},
 			{path: 'reports-dashboard', loadComponent: () => import('./pages/reports-dashboard/reports-dashboard.component').then(m => m.ReportsDashboardComponent), canActivate: [authGuard]},
 			{path: 'create-order-from-xml', loadComponent: () => import('./pages/create-order-from-xml/create-order-from-xml.component').then(m => m.CreateOrderFromXmlComponent), canActivate: [authGuard]},
 			{path: 'generate-pdf-from-xml/:order_id', loadComponent: () => import('./pages/generate-pdf-from-xml/generate-pdf-from-xml.component').then(m => m.GeneratePdfFromXmlComponent), canActivate: [authGuard]},
