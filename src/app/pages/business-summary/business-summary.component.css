@@ -1,0 +1,410 @@
+.business-summary {
+	--series-1: #257de0;
+	--series-2: #f47230;
+	--series-3: #00b894;
+	--chart-track: #eef1f4;
+	--chart-baseline: #c8d2dc;
+	--text-secondary: #666666;
+}
+
+.series-1 {
+	background-color: var(--series-1);
+}
+
+.series-2 {
+	background-color: var(--series-2);
+}
+
+.series-3 {
+	background-color: var(--series-3);
+}
+
+.kpi-label {
+	font-size: 0.78rem;
+	font-weight: 700;
+	color: #17365d;
+	text-transform: uppercase;
+	margin-bottom: 0.25rem;
+}
+
+.kpi-value {
+	font-size: 1.35rem;
+	font-weight: 700;
+	color: #1f4e78;
+	white-space: nowrap;
+}
+
+.kpi-change {
+	font-size: 0.8rem;
+	font-weight: 600;
+}
+
+.kpi-detail {
+	font-size: 0.78rem;
+	color: var(--text-secondary);
+}
+
+.kpi-card .kpi-label {
+	padding-right: 1.5rem;
+}
+
+.kpi-card .card-body {
+	position: relative;
+}
+
+/* Arriba del stretched-link para que el clic no abra el reporte */
+.kpi-help-button {
+	position: absolute;
+	top: 0.5rem;
+	right: 0.5rem;
+	z-index: 2;
+	width: 1.25rem;
+	height: 1.25rem;
+	padding: 0;
+	border: 1px solid #b8c0c8;
+	border-radius: 50%;
+	background-color: #ffffff;
+	color: #1f4e78;
+	font-size: 0.75rem;
+	font-weight: 700;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.kpi-help-button:hover {
+	background-color: #eef1f4;
+}
+
+.kpi-help-text {
+	position: relative;
+	z-index: 2;
+	margin-top: 0.5rem;
+	padding: 0.5rem;
+	border-radius: 0.25rem;
+	background-color: #f4f6f8;
+	font-size: 0.78rem;
+	color: #333333;
+}
+
+.chart-body {
+	display: flex;
+	flex-direction: column;
+}
+
+/* La grafica crece para llenar la tarjeta cuando la de al lado es mas alta */
+.column-chart {
+	--axis-gutter: 52px;
+	--value-room: 18px;
+	position: relative;
+	flex: 1 1 auto;
+	display: flex;
+	align-items: stretch;
+	gap: 2px;
+	min-height: 240px;
+	padding-left: var(--axis-gutter);
+	padding-top: var(--value-room);
+	border-bottom: 1px solid var(--chart-baseline);
+}
+
+.chart-grid {
+	position: absolute;
+	top: var(--value-room);
+	bottom: 0;
+	left: var(--axis-gutter);
+	right: 0;
+	pointer-events: none;
+}
+
+.chart-gridline {
+	position: absolute;
+	left: 0;
+	right: 0;
+	border-top: 1px dashed #e3e7ec;
+}
+
+.chart-gridline-label {
+	position: absolute;
+	right: 100%;
+	margin-right: 6px;
+	transform: translateY(-50%);
+	font-size: 0.68rem;
+	color: var(--text-secondary);
+	white-space: nowrap;
+}
+
+.column-slot {
+	position: relative;
+	flex: 1 1 0;
+	min-width: 0;
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	cursor: default;
+	border-radius: 4px 4px 0 0;
+}
+
+.column-slot:hover {
+	background-color: rgba(37, 125, 224, 0.06);
+}
+
+.column-slot-grouped {
+	gap: 2px;
+}
+
+.column-bar {
+	position: relative;
+	width: 100%;
+	max-width: 40px;
+	border-radius: 4px 4px 0 0;
+	transition: opacity 0.15s;
+}
+
+.column-slot-grouped .column-bar {
+	max-width: 18px;
+}
+
+/* Al pasar el mouse se atenuan las demas barras */
+.column-chart:hover .column-bar {
+	opacity: 0.45;
+}
+
+.column-chart .column-slot:hover .column-bar {
+	opacity: 1;
+}
+
+.column-value {
+	position: absolute;
+	bottom: 100%;
+	left: 50%;
+	transform: translateX(-50%);
+	margin-bottom: 2px;
+	font-size: 0.68rem;
+	font-weight: 600;
+	color: #333333;
+	white-space: nowrap;
+}
+
+.chart-tooltip {
+	display: none;
+	position: absolute;
+	top: 0;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 5;
+	padding: 6px 8px;
+	background-color: #ffffff;
+	border: 1px solid #d5dbe2;
+	border-radius: 6px;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+	font-size: 0.75rem;
+	color: #333333;
+	white-space: nowrap;
+	pointer-events: none;
+}
+
+.column-slot:hover .chart-tooltip {
+	display: block;
+}
+
+.chart-tooltip-title {
+	font-weight: 700;
+	margin-bottom: 2px;
+}
+
+.column-axis {
+	display: flex;
+	gap: 2px;
+	margin-top: 4px;
+	padding-left: 52px;
+}
+
+.column-axis-label {
+	flex: 1 1 0;
+	min-width: 0;
+	font-size: 0.7rem;
+	color: var(--text-secondary);
+	text-align: center;
+	white-space: nowrap;
+	overflow: visible;
+}
+
+.donut-layout {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 1.5rem;
+}
+
+.donut-wrap {
+	position: relative;
+	width: 200px;
+	height: 200px;
+	flex: 0 0 auto;
+	margin: 0 auto;
+}
+
+.donut-svg {
+	width: 100%;
+	height: 100%;
+}
+
+.donut-slice {
+	transition: stroke-width 0.15s;
+	cursor: default;
+}
+
+.donut-slice:hover {
+	stroke-width: 18;
+}
+
+.donut-center {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	pointer-events: none;
+}
+
+.donut-center-label {
+	font-size: 0.72rem;
+	font-weight: 700;
+	color: var(--text-secondary);
+	text-transform: uppercase;
+}
+
+.donut-center-value {
+	font-size: 1.05rem;
+	font-weight: 700;
+	color: #1f4e78;
+	white-space: nowrap;
+}
+
+.donut-legend {
+	flex: 1 1 220px;
+	min-width: 0;
+}
+
+.donut-legend-row {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.35rem 0;
+	border-bottom: 1px solid #eef1f4;
+	font-size: 0.85rem;
+}
+
+.donut-legend-label {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.donut-legend-value {
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.donut-legend-share {
+	width: 3.5rem;
+	text-align: right;
+	color: var(--text-secondary);
+	white-space: nowrap;
+}
+
+/* Con muchas sucursales la lista hace scroll en vez de estirar la grafica de ventas */
+.store-list {
+	max-height: 340px;
+	overflow-y: auto;
+}
+
+.hbar-row {
+	margin-bottom: 0.75rem;
+}
+
+.hbar-link {
+	display: block;
+	color: inherit;
+	text-decoration: none;
+	border-radius: 4px;
+	padding: 2px 4px;
+	margin-left: -4px;
+	margin-right: -4px;
+}
+
+.hbar-link:hover {
+	background-color: #f3f6f9;
+}
+
+.hbar-head {
+	display: flex;
+	justify-content: space-between;
+	gap: 0.5rem;
+	font-size: 0.85rem;
+}
+
+.hbar-label {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.hbar-value {
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.hbar-track {
+	height: 10px;
+	background-color: var(--chart-track);
+	border-radius: 4px;
+	margin: 2px 0;
+}
+
+.hbar-fill {
+	height: 100%;
+	border-radius: 0 4px 4px 0;
+}
+
+.hbar-meta {
+	font-size: 0.72rem;
+	color: var(--text-secondary);
+}
+
+.chart-legend {
+	font-size: 0.8rem;
+	color: var(--text-secondary);
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.legend-swatch {
+	display: inline-block;
+	width: 10px;
+	height: 10px;
+	border-radius: 2px;
+}
+
+.chart-note {
+	font-size: 0.75rem;
+	color: var(--text-secondary);
+	margin-top: 0.5rem;
+}
+
+.flow-table td,
+.flow-table th,
+.top-table td,
+.top-table th {
+	font-size: 0.82rem;
+	white-space: nowrap;
+}
+
+.top-table td:first-child {
+	white-space: normal;
+}
+
+.top-detail {
+	font-size: 0.72rem;
+	color: var(--text-secondary);
+}
