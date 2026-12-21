@@ -48,20 +48,25 @@
 		</div>
 	</div>
 	<div class="card my-3 py-3 px-1 px-lg-3">
+		<p class="text-muted px-2">Impuestos aproximados y solo informativos: IVA estimado con las ventas del periodo e IEPS informativo según catálogo. Pueden variar por descuentos a nivel orden y redondeos.</p>
 		<div class="row fw-bold">
 			<div class="col-3" (click)="sortByCategory()">Categoría</div>
-			<div class="col-2">Sucursal</div>
-			<div class="col-2 text-end" (click)="sortByQty()">Total Vendidos</div>
-			<div class="col-2 text-end" (click)="sortByTotal()">Total</div>
-			<div class="col-3 text-end d-print-none">Acciones</div>
+			<div class="col-1 text-end" (click)="sortByQty()">Cant</div>
+			<div class="col-2 text-end" (click)="sortByIva()">IVA</div>
+			<div class="col-2 text-end">IEPS</div>
+			<div class="col-1 text-end" (click)="sortBySubtotal()">Subtotal</div>
+			<div class="col-1 text-end" (click)="sortByTotal()">Total</div>
+			<div class="col-2 text-end d-print-none">Acciones</div>
 		</div>
 		@for (row of report_array; track $index) {
 			<div class="row border-bottom align-items-center">
 				<div class="col-3">{{ row.category_name }}</div>
-				<div class="col-2">{{ row.store_name }}</div>
-				<div class="col-2 text-end">{{ row.order_item_qty | number }}</div>
-				<div class="col-2 text-end">{{ row.order_item_total | currency }}</div>
-				<div class="col-3 text-end d-print-none">
+				<div class="col-1 text-end">{{ row.order_item_qty | number }}</div>
+				<div class="col-2 text-end">{{ row.iva_estimate | currency }}</div>
+				<div class="col-2 text-end">{{ row.ieps_estimate | currency }}</div>
+				<div class="col-1 text-end">{{ row.subtotal_estimate | currency }}</div>
+				<div class="col-1 text-end">{{ row.order_item_total | currency }}</div>
+				<div class="col-2 text-end d-print-none">
 					<a [routerLink]="['/report-sells-by-item']" [queryParams]="{ 'eq.store_id': store_id, 'eq.category_id': row.category_id, 'eq.start': start_date, 'eq.end': end_date, 'le.created': end_date, 'ge.created': start_date }" class="btn btn-primary mt-1 me-1">
 						<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" width="1.3em" height="1.3em" preserveAspectRatio="xMidYMid meet" viewBox="0 0 24 24"><g fill="none"><path d="M13.409 2.512a3.75 3.75 0 0 0-2.818 0l-2.19.888l9.592 3.73l3.374-1.303a1.747 1.747 0 0 0-.46-.275l-7.498-3.04zM22 7.19l-9.25 3.574v10.923c.224-.045.444-.112.659-.199l7.498-3.04A1.75 1.75 0 0 0 22 16.826V7.19zM11.25 21.687V10.764L2 7.19v9.636a1.75 1.75 0 0 0 1.093 1.622l7.498 3.04c.215.087.435.154.659.2zM2.633 5.827L12 9.446l3.917-1.514l-9.543-3.71l-3.281 1.33c-.17.069-.324.162-.46.275z" fill="currentColor"/></g></svg>
 						<span class="d-none d-xl-inline">Ver Detalle</span>
@@ -71,9 +76,12 @@
 		}
 		<div class="row fw-bold">
 			<div class="col-3">Todos</div>
-			<div class="col-2 text-end"></div>
-			<div class="col-2 text-end">{{ total_qty | number }}</div>
-			<div class="col-2 text-end">{{ total | currency }}</div>
+			<div class="col-1 text-end">{{ total_qty | number }}</div>
+			<div class="col-2 text-end">{{ total_iva | currency }}</div>
+			<div class="col-2 text-end">{{ total_ieps | currency }}</div>
+			<div class="col-1 text-end">{{ total_subtotal | currency }}</div>
+			<div class="col-1 text-end">{{ total | currency }}</div>
+			<div class="col-2 text-end d-print-none"></div>
 		</div>
 	</div>
 </div>
