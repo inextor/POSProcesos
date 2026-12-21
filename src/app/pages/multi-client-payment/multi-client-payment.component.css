@@ -1,0 +1,32 @@
+.form-group {
+	margin-bottom: 1rem;
+}
+.client-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.3rem 0.3rem 0.3rem 0.75rem;
+	border: 1px solid var(--card-border-color, #dee2e6);
+	border-radius: 999px;
+	background-color: var(--card-background-color-plain, #f8f9fa);
+	color: var(--text-color, #212529);
+	cursor: pointer;
+}
+.client-chip-payer {
+	border-color: #198754;
+}
+.client-chip-count {
+	opacity: 0.75;
+}
+.client-chip-close {
+	border: 0;
+	border-radius: 999px;
+	background-color: transparent;
+	color: inherit;
+	line-height: 1;
+	padding: 0.1rem 0.45rem;
+}
+.client-chip-close:hover {
+	background-color: #dc3545;
+	color: #fff;
+}

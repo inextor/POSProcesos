@@ -14,6 +14,7 @@ import { LoadingComponent } from '../../components/loading/loading.component';
 import { ModalComponent } from '../../components/modal/modal.component';
 import { PaginationComponent } from '../../components/pagination/pagination.component';
 import { ShortDatePipe } from '../../modules/shared/pipes/short-date.pipe';
+import { MultiClientPaymentComponent } from '../multi-client-payment/multi-client-payment.component';
 
 interface COrder extends Order
 {
@@ -49,7 +50,8 @@ export interface CustomOrderInfo extends OrderInfo
 		LoadingComponent,
 		ModalComponent,
 		PaginationComponent,
-		ShortDatePipe
+		ShortDatePipe,
+		MultiClientPaymentComponent
 	],
 	templateUrl: './list-order.component.html',
 	styleUrl: './list-order.component.css'
@@ -71,6 +73,7 @@ export class ListOrderComponent extends BaseComponent implements OnInit
 	fecha_final: string = '';
 	show_advanced_search: boolean = false;
 	show_cancel_order: boolean = false;
+	show_multi_client_payment: boolean = false;
 	cancellation_reason: string = '';
 	client_user: User | null = null;
 	agent_user: User | null = null;

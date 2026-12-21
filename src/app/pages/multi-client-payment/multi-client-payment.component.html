@@ -1,0 +1,212 @@
+<app-loading [is_loading]="is_loading"></app-loading>
+<div class="container-fluid">
+  <div class="row align-items-center my-3">
+    <div class="col-12">
+      <h1 class="my-3">Abono a Ordenes de Multiples Clientes</h1>
+    </div>
+  </div>
+  @if (!rest.user_permission.add_payments) {
+    <div class="alert alert-warning">No tiene permiso para registrar pagos.</div>
+  } @else {
+    @if (load_error) {
+      <div class="alert alert-danger">{{load_error}}</div>
+    }
+    @if (created_payment_id) {
+      <div class="card p-3 mb-3">
+        <div class="card-body">
+          <div class="alert alert-success">El pago se registro correctamente.</div>
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <span>Pago #{{created_payment_id}} por {{created_payment_amount | number:'1.2-2'}} {{created_payment_currency_id}}</span>
+            <a class="btn btn-sm btn-primary" [routerLink]="['/view-payment', created_payment_id]">Ver recibo</a>
+            <button type="button" class="btn btn-sm btn-secondary" (click)="startNewPayment()">Nuevo cobro</button>
+          </div>
+        </div>
+      </div>
+    } @else {
+      <div class="card p-3 mb-3">
+        <div class="card-body">
+          <p class="text-muted">Un solo pago que abona ordenes de varios clientes. Util cuando un mismo dueno paga con un solo cheque o transferencia las ordenes de sus tiendas.</p>
+          <div class="row align-items-end">
+            <div class="col-12 col-md-6 form-group">
+              <label>Agregar cliente</label>
+              <app-search-clients (user_selected)="onClientSelected($event)"></app-search-clients>
+            </div>
+            <div class="col-12 col-md-6 form-group">
+              <label>Cliente que paga</label>
+              @if (payer_name) {
+                <div class="fw-bold">{{payer_name}}</div>
+                <small class="text-muted">De clic en un cliente para cambiar quien paga</small>
+              } @else {
+                <div class="text-muted">Agregue clientes para elegir quien paga</div>
+              }
+            </div>
+          </div>
+          @if (client_group_array.length > 0) {
+            <div class="d-flex flex-wrap gap-2 mt-2">
+              @for (group of client_group_array; track group.client.id) {
+                <span class="client-chip" [class.client-chip-payer]="group.is_payer" (click)="setPayer(group)" role="button" tabindex="0">
+                  <span>{{group.client.name}}</span>
+                  <span class="client-chip-count">{{group.selected_count}}/{{group.order_array.length}}</span>
+                  @if (group.is_payer) {
+                    <span class="badge bg-success">paga</span>
+                  }
+                  <button type="button" class="client-chip-close" (click)="removeClient(group); $event.stopPropagation()" title="Quitar cliente">x</button>
+                </span>
+              }
+            </div>
+          }
+          @if (can_pay) {
+            <div class="d-flex justify-content-between align-items-center mt-2">
+              <strong>Total a abonar: {{grand_total | number:'1.2-2'}} {{grand_currency_id}}</strong>
+              <small class="text-muted">{{total_selected_count}} ordenes</small>
+              <button type="button" class="btn btn-success" (click)="show_payment = true">Pagar {{payment_amount | number:'1.2-2'}} {{grand_currency_id}}</button>
+            </div>
+          }
+        </div>
+      </div>
+      @if (client_group_array.length === 0) {
+        <div class="alert alert-light">Busque y agregue clientes para ver sus ordenes pendientes. Solo aparecen ordenes cerradas con saldo.</div>
+      }
+      @if (client_group_array.length > 0) {
+        <div class="card p-3 mb-3">
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table table-sm table-nowrap mb-0">
+                <thead class="thead-light">
+                  <tr>
+                    <th>Id</th>
+                    <th>Cliente</th>
+                    <th>Sucursal</th>
+                    <th>Atendio</th>
+                    <th class="text-center">Tipo</th>
+                    <th>Fecha</th>
+                    <th class="text-center">Estatus</th>
+                    <th class="text-end">Total</th>
+                    <th class="text-end">Pendiente</th>
+                    <th class="text-end">
+                      <input type="checkbox" name="toggle_all_orders" [ngModel]="all_selected_global" (ngModelChange)="toggleAllOrders($event)">
+                    </th>
+                  </tr>
+                </thead>
+                @for (group of client_group_array; track group.client.id) {
+                  <tbody>
+                    <tr class="table-light">
+                      <td colspan="9">
+                        <strong>{{group.client.name}}</strong>
+                        <small class="text-muted">{{group.selected_count}} de {{group.order_array.length}} por {{group.pending_total | number:'1.2-2'}} {{group.currency_id}}</small>
+                      </td>
+                      <td class="text-end">
+                        <input type="checkbox" [ngModel]="group.all_selected" (ngModelChange)="toggleAllGroup(group, $event)" [name]="'all_' + group.client.id">
+                      </td>
+                    </tr>
+                    @for (order of group.order_array; track order.order.id) {
+                      <tr class="align-middle">
+                        <td>
+                          <a [routerLink]="['/view-order', order.order.id]">{{order.order.id}}</a>
+                        </td>
+                        <td>{{order.client_display}}</td>
+                        <td>{{order.store_display}}</td>
+                        <td>{{order.cashier_display}}</td>
+                        <td class="text-center">{{order.price_display}}</td>
+                        <td>
+                          <abbr>{{order.date_value | shortDate}}</abbr>
+                        </td>
+                        <td class="text-center">
+                          <span [class]="order.status_class">{{order.status_display}}</span>
+                        </td>
+                        <td class="text-end">{{order.total_net | number:'1.2-2'}}</td>
+                        <td class="text-end">{{order.pending | number:'1.2-2'}} {{order.order.currency_id}}</td>
+                        <td class="text-end">
+                          <input type="checkbox" [ngModel]="order.selected" (ngModelChange)="toggleOrder(group, order)" [name]="'sel_' + order.order.id">
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                }
+              </table>
+            </div>
+          </div>
+        </div>
+      }
+      @if (client_group_array.length > 0) {
+        <div class="card p-3 mb-3">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <strong>Total a abonar: {{grand_total | number:'1.2-2'}} {{grand_currency_id}}</strong>
+              <small class="text-muted">{{total_selected_count}} ordenes</small>
+            </div>
+            @if (validation_error) {
+              <div class="alert alert-warning">{{validation_error}}</div>
+            }
+            @if (can_pay) {
+              <div class="text-end">
+                <button type="button" class="btn btn-success" (click)="show_payment = true">Pagar {{payment_amount | number:'1.2-2'}} {{grand_currency_id}}</button>
+              </div>
+            }
+          </div>
+        </div>
+      }
+      <app-modal [(show)]="show_payment" [biggest_posible]="true">
+        <div class="card p-3">
+          <div class="card-body">
+            <h2 class="my-3">Pagar {{grand_total | number:'1.2-2'}} {{grand_currency_id}}</h2>
+            <div class="text-muted">{{total_selected_count}} ordenes de {{payer_name}}</div>
+            @if (can_pay) {
+              <form (ngSubmit)="makePayment($event)">
+                <div class="row">
+                  <div class="col-12 col-md-3 form-group">
+                    <label>Tipo de pago</label>
+                    <select name="transaction_type" [(ngModel)]="transaction_type" (ngModelChange)="updatePaymentDerived()" class="form-control">
+                      @for (option of transaction_type_array; track option.value) {
+                        <option [ngValue]="option.value">{{option.label}}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="col-12 col-md-3 form-group">
+                    <label>Monto recibido</label>
+                    <input type="number" name="receive_amount" [(ngModel)]="receive_amount" (ngModelChange)="onReceiveChange()" class="form-control" min="0" step="0.01">
+                  </div>
+                  @if (transaction_type === 'TRANSFER' || transaction_type === 'CHECK') {
+                    <div class="col-12 col-md-3 form-group">
+                      <label>Referencia</label>
+                      <input type="text" name="reference" [(ngModel)]="reference" class="form-control">
+                    </div>
+                  }
+                  @if (transaction_type === 'TRANSFER') {
+                    <div class="col-12 col-md-3 form-group">
+                      <label>Banco origen</label>
+                      <input type="text" name="origin_bank_name" [(ngModel)]="origin_bank_name" class="form-control">
+                    </div>
+                  }
+                  @if (transaction_type === 'CREDIT_CARD' || transaction_type === 'DEBIT_CARD') {
+                    <div class="col-12 col-md-3 form-group">
+                      <label>Terminacion tarjeta</label>
+                      <input type="text" name="card_ending" [(ngModel)]="card_ending" class="form-control">
+                    </div>
+                  }
+                  <div class="col-12 col-md-3 form-group">
+                    <label>&nbsp;</label>
+                    <div>
+                      <button type="button" class="btn btn-secondary w-100" (click)="setExactAmount()">Monto exacto</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="row mt-2">
+                  <div class="col-12 col-md-4">
+                    <div class="fw-bold">Se abona: {{payment_amount | number:'1.2-2'}} {{grand_currency_id}}</div>
+                  </div>
+                  <div class="col-12 col-md-4">
+                    <div class="fw-bold">{{status_label}}: {{status_amount | number:'1.2-2'}} {{grand_currency_id}}</div>
+                  </div>
+                  <div class="col-12 col-md-4 text-end">
+                    <button type="submit" class="btn btn-success" [disabled]="is_loading || !can_pay">Procesar pago</button>
+                  </div>
+                </div>
+              </form>
+            }
+          </div>
+        </div>
+      </app-modal>
+    }
+  }
+</div>
