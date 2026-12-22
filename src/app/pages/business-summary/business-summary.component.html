@@ -1,0 +1,607 @@
+<app-loading [is_loading]="is_loading"></app-loading>
+
+<div class="container-fluid business-summary" [style.--series-1]="series_1_color" [style.--series-2]="series_2_color" [style.--series-3]="series_3_color">
+	<div class="row align-items-center">
+		<div class="col">
+			<h1 class="my-3">Resumen del Negocio</h1>
+		</div>
+	</div>
+
+	@if (!has_access) {
+		<div class="card p-3">
+			<div class="card-body">
+				No tienes permiso para ver reportes.
+			</div>
+		</div>
+	} @else {
+		<div class="card p-3 mb-3">
+			<div class="card-body">
+				<form (ngSubmit)="searchReport()">
+					<div class="row g-2 align-items-end">
+						<div class="col-12 col-md-6 col-lg-3">
+							<label class="form-label">Sucursal</label>
+							<select class="form-control form-select" name="store_id" [(ngModel)]="store_id">
+								<option value="ALL">Todas las sucursales</option>
+								@for (store of store_array; track store.id) {
+									<option [value]="store.id">{{ store.name }}</option>
+								}
+							</select>
+						</div>
+						<div class="col-12 col-md-6 col-lg-3">
+							<label class="form-label">Periodo</label>
+							<select class="form-control form-select" name="period" [(ngModel)]="period" (ngModelChange)="onPeriodChange()">
+								@for (option of period_option_array; track option.value) {
+									<option [value]="option.value">{{ option.label }}</option>
+								}
+							</select>
+						</div>
+						<div class="col-6 col-lg-2">
+							<label class="form-label">Desde</label>
+							<input type="date" class="form-control" name="start_date" [(ngModel)]="start_date" (ngModelChange)="onDateInputChange()" required>
+						</div>
+						<div class="col-6 col-lg-2">
+							<label class="form-label">Hasta</label>
+							<input type="date" class="form-control" name="end_date" [(ngModel)]="end_date" (ngModelChange)="onDateInputChange()" required>
+						</div>
+						<div class="col-12 col-lg-2">
+							<button type="submit" class="btn btn-primary w-100" [disabled]="is_loading">Consultar</button>
+						</div>
+					</div>
+				</form>
+			</div>
+		</div>
+
+		@if (has_report) {
+			<div class="row g-3 mb-3">
+				@for (kpi of kpi_card_array; track kpi.label) {
+					<div class="col-12 col-sm-6 col-lg-3 col-xxl">
+						<div class="card h-100 kpi-card">
+							<div class="card-body">
+								<button type="button" class="kpi-help-button" title="¿Cómo se calcula?" (click)="toggleHelp(kpi, $event)">?</button>
+								<div class="kpi-label">
+									@if (kpi.link) {
+										<a class="stretched-link" [routerLink]="kpi.link" [queryParams]="kpi.link_query_params">{{ kpi.label }}</a>
+									} @else {
+										{{ kpi.label }}
+									}
+								</div>
+								<div class="kpi-value">
+									@if (kpi.is_money) {
+										$ {{ kpi.value | number:'1.2-2' }}
+									} @else {
+										{{ kpi.value | number:'1.0-0' }}
+									}
+								</div>
+								@if (kpi.change_display) {
+									<div class="kpi-change {{ kpi.change_class }}">{{ kpi.change_display }}</div>
+								}
+								<div class="kpi-detail">{{ kpi.detail }}</div>
+								@if (kpi.is_help_open) {
+									<div class="kpi-help-text">{{ kpi.help }}</div>
+								}
+							</div>
+						</div>
+					</div>
+				}
+			</div>
+
+			@if (sales_without_cost > 0) {
+				<div class="alert alert-warning py-2 mb-3">
+					$ {{ sales_without_cost | number:'1.2-2' }} de ventas son de artículos sin costo (ni compras ni costo de referencia); la utilidad bruta no les descuenta nada.
+				</div>
+			}
+
+			<div class="row g-3 mb-3">
+				<div class="col-12">
+					<div class="card h-100">
+						<div class="card-header fw-bold">{{ sales_chart_title }}</div>
+						<div class="card-body chart-body">
+							<div class="column-chart">
+								<div class="chart-grid">
+									@for (tick of sales_scale.tick_array; track tick.key) {
+										<div class="chart-gridline" [style.bottom.%]="tick.bottom_pct">
+											<span class="chart-gridline-label">{{ tick.label }}</span>
+										</div>
+									}
+								</div>
+								@for (column of sales_column_array; track column.key) {
+									<div class="column-slot">
+										<div class="column-bar series-1" [style.height.%]="column.height_pct">
+											@if (column.show_value) {
+												<span class="column-value">{{ column.value_label }}</span>
+											}
+										</div>
+										<div class="chart-tooltip">
+											<div class="chart-tooltip-title">{{ column.tooltip_title }}</div>
+											<div>{{ column.tooltip_detail }}</div>
+										</div>
+									</div>
+								}
+							</div>
+							<div class="column-axis">
+								@for (column of sales_column_array; track column.key) {
+									<div class="column-axis-label">
+										@if (column.show_label) {
+											{{ column.label }}
+										}
+									</div>
+								}
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<div class="row g-3 mb-3">
+				<div class="col-12 col-lg-6">
+					<div class="card h-100">
+						<div class="card-header fw-bold">¿Cómo se pagaron las ventas?</div>
+						<div class="card-body">
+							@if (payment_slice_array.length) {
+								<div class="donut-layout">
+									<div class="donut-wrap">
+										<svg class="donut-svg" viewBox="0 0 100 100" role="img" aria-label="Ventas por forma de pago"><circle cx="50" cy="50" r="40" fill="none" stroke="#eef1f4" stroke-width="14"></circle>@for (slice of payment_slice_array; track slice.key) {<circle class="donut-slice" cx="50" cy="50" r="40" fill="none" stroke-width="14" transform="rotate(-90 50 50)" [style.stroke]="slice.color" [attr.stroke-dasharray]="slice.dash_array" [attr.stroke-dashoffset]="slice.dash_offset"><title>{{ slice.title }}</title></circle>}</svg>
+										<div class="donut-center">
+											<div class="donut-center-label">Ventas</div>
+											<div class="donut-center-value">$ {{ payment_mix_total | number:'1.0-0' }}</div>
+										</div>
+									</div>
+									<div class="donut-legend">
+										@for (slice of payment_slice_array; track slice.key) {
+											<div class="donut-legend-row">
+												<span class="legend-swatch" [style.background-color]="slice.color"></span>
+												<span class="donut-legend-label">{{ slice.label }}</span>
+												<span class="donut-legend-value">$ {{ slice.amount | number:'1.2-2' }}</span>
+												<span class="donut-legend-share">{{ slice.share_display }}</span>
+											</div>
+										}
+									</div>
+								</div>
+								<div class="chart-note">Pagos aplicados hasta hoy a las ventas cerradas en el periodo. Crédito y débito van juntos en Tarjeta.</div>
+							} @else {
+								<div class="text-secondary">Sin ventas en el periodo.</div>
+							}
+						</div>
+					</div>
+				</div>
+				<div class="col-12 col-lg-6">
+					<div class="card h-100">
+						<div class="card-header fw-bold">Ventas por sucursal</div>
+						<div class="card-body store-list">
+							@for (bar of store_bar_array; track bar.key) {
+								<div class="hbar-row" [title]="bar.title">
+									<div class="hbar-head">
+										<span class="hbar-label">{{ bar.label }}</span>
+										<span class="hbar-value">$ {{ bar.value | number:'1.2-2' }}</span>
+									</div>
+									<div class="hbar-track">
+										<div class="hbar-fill series-1" [style.width.%]="bar.width_pct"></div>
+									</div>
+									<div class="hbar-meta">{{ bar.count_display }} · {{ bar.share_display }}</div>
+								</div>
+							} @empty {
+								<div class="text-secondary">Sin ventas en el periodo.</div>
+							}
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<div class="row g-3 mb-3">
+				<div class="col-12 col-lg-6">
+					<div class="card h-100">
+						<div class="card-header d-flex justify-content-between">
+							<span class="fw-bold">Cuentas por cobrar (antigüedad)</span>
+							<span class="fw-bold">$ {{ receivable_total | number:'1.2-2' }}</span>
+						</div>
+						<div class="card-body">
+							@for (bar of receivable_bar_array; track bar.key) {
+								<div class="hbar-row" [title]="bar.title">
+									<div class="hbar-head">
+										<span class="hbar-label">{{ bar.label }}</span>
+										<span class="hbar-value">$ {{ bar.value | number:'1.2-2' }}</span>
+									</div>
+									<div class="hbar-track">
+										<div class="hbar-fill series-1" [style.width.%]="bar.width_pct"></div>
+									</div>
+									<div class="hbar-meta">{{ bar.count_display }} · {{ bar.share_display }}</div>
+								</div>
+							}
+							<div class="chart-note">Saldo al día de hoy, por días desde el cierre de la venta.</div>
+						</div>
+					</div>
+				</div>
+				<div class="col-12 col-lg-6">
+					<div class="card h-100">
+						<div class="card-header d-flex justify-content-between">
+							<span class="fw-bold">Cuentas por pagar (antigüedad)</span>
+							<span class="fw-bold">$ {{ payable_total | number:'1.2-2' }}</span>
+						</div>
+						<div class="card-body">
+							@for (bar of payable_bar_array; track bar.key) {
+								<a class="hbar-row hbar-link" [title]="bar.title" [routerLink]="bar.link" [queryParams]="bar.link_query_params">
+									<div class="hbar-head">
+										<span class="hbar-label">{{ bar.label }}</span>
+										<span class="hbar-value">$ {{ bar.value | number:'1.2-2' }}</span>
+									</div>
+									<div class="hbar-track">
+										<div class="hbar-fill series-2" [style.width.%]="bar.width_pct"></div>
+									</div>
+									<div class="hbar-meta">{{ bar.count_display }} · {{ bar.share_display }}</div>
+								</a>
+							}
+							<div class="chart-note">Saldo al día de hoy, por días desde la fecha de la deuda. Clic en un rango para ver sus deudas.</div>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<div class="row g-3 mb-3">
+				<div class="col-12 col-xl-7">
+					<div class="card h-100">
+						<div class="card-header d-flex justify-content-between flex-wrap">
+							<span class="fw-bold">Flujo de efectivo: cobros vs pagos a proveedores</span>
+							<span class="chart-legend">
+								<span class="legend-swatch series-1"></span>
+								Cobrado
+								<span class="legend-swatch series-2 ms-2"></span>
+								Pagado
+							</span>
+						</div>
+						<div class="card-body chart-body">
+							<div class="column-chart">
+								<div class="chart-grid">
+									@for (tick of cash_flow_scale.tick_array; track tick.key) {
+										<div class="chart-gridline" [style.bottom.%]="tick.bottom_pct">
+											<span class="chart-gridline-label">{{ tick.label }}</span>
+										</div>
+									}
+								</div>
+								@for (column of cash_flow_column_array; track column.key) {
+									<div class="column-slot column-slot-grouped">
+										<div class="column-bar series-1" [style.height.%]="column.collected_height_pct"></div>
+										<div class="column-bar series-2" [style.height.%]="column.paid_height_pct"></div>
+										<div class="chart-tooltip">
+											<div class="chart-tooltip-title">{{ column.label }}</div>
+											<div>
+												<span class="legend-swatch series-1"></span>
+												Cobrado {{ column.collected_display }}
+											</div>
+											<div>
+												<span class="legend-swatch series-2"></span>
+												Pagado {{ column.paid_display }}
+											</div>
+											<div class="{{ column.net_class }}">Neto {{ column.net_display }}</div>
+										</div>
+									</div>
+								}
+							</div>
+							<div class="column-axis">
+								@for (column of cash_flow_column_array; track column.key) {
+									<div class="column-axis-label">{{ column.label }}</div>
+								}
+							</div>
+							<div class="table-responsive mt-3">
+								<table class="table table-sm mb-0 flow-table">
+									<thead>
+										<tr>
+											<th>Mes</th>
+											<th class="text-end">Cobrado</th>
+											<th class="text-end">Pagado</th>
+											<th class="text-end">Neto</th>
+										</tr>
+									</thead>
+									<tbody>
+										@for (column of cash_flow_column_array; track column.key) {
+											<tr>
+												<td>{{ column.label }}</td>
+												<td class="text-end">$ {{ column.collected | number:'1.2-2' }}</td>
+												<td class="text-end">$ {{ column.paid | number:'1.2-2' }}</td>
+												<td class="text-end {{ column.net_class }}">$ {{ column.net | number:'1.2-2' }}</td>
+											</tr>
+										}
+									</tbody>
+									<tfoot>
+										<tr class="fw-bold">
+											<td>12 meses</td>
+											<td class="text-end">$ {{ cash_flow_collected_total | number:'1.2-2' }}</td>
+											<td class="text-end">$ {{ cash_flow_paid_total | number:'1.2-2' }}</td>
+											<td class="text-end {{ cash_flow_net_class }}">$ {{ cash_flow_net_total | number:'1.2-2' }}</td>
+										</tr>
+									</tfoot>
+								</table>
+							</div>
+							<div class="chart-note">Dinero real: pagos de clientes aplicados a ventas y pagos aplicados a deudas de proveedor. No incluye gastos sin deuda (nómina, gastos de caja). Últimos 12 meses hasta la fecha final.</div>
+						</div>
+					</div>
+				</div>
+				<div class="col-12 col-xl-5">
+					<div class="card h-100">
+						<div class="card-header d-flex justify-content-between">
+							<span class="fw-bold">Ingresos facturados por mes</span>
+							<span class="fw-bold">$ {{ invoiced_total | number:'1.2-2' }}</span>
+						</div>
+						<div class="card-body chart-body">
+							<div class="column-chart">
+								<div class="chart-grid">
+									@for (tick of invoiced_scale.tick_array; track tick.key) {
+										<div class="chart-gridline" [style.bottom.%]="tick.bottom_pct">
+											<span class="chart-gridline-label">{{ tick.label }}</span>
+										</div>
+									}
+								</div>
+								@for (column of invoiced_column_array; track column.key) {
+									<div class="column-slot">
+										<div class="column-bar series-1" [style.height.%]="column.height_pct">
+											@if (column.show_value) {
+												<span class="column-value">{{ column.value_label }}</span>
+											}
+										</div>
+										<div class="chart-tooltip">
+											<div class="chart-tooltip-title">{{ column.tooltip_title }}</div>
+											<div>{{ column.tooltip_detail }}</div>
+										</div>
+									</div>
+								}
+							</div>
+							<div class="column-axis">
+								@for (column of invoiced_column_array; track column.key) {
+									<div class="column-axis-label">{{ column.label }}</div>
+								}
+							</div>
+							<div class="chart-note">
+								Facturas timbradas y no canceladas, menos notas de crédito. Últimos 12 meses.
+								@if (is_store_filtered) {
+									<br>
+									Incluye todas las sucursales: las facturas globales no pertenecen a una sola sucursal.
+								}
+								<br>
+								Los egresos facturados todavía no se pueden mostrar: las facturas de proveedor solo se guardan como archivo adjunto.
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			@if (has_production) {
+				<div class="row g-3 mb-3">
+					<div class="col-12 col-lg-4">
+						<div class="card h-100">
+							<div class="card-header fw-bold">Ventas por área de producción</div>
+							<div class="card-body">
+								@for (bar of production_sales_bar_array; track bar.key) {
+									<div class="hbar-row" [title]="bar.title">
+										<div class="hbar-head">
+											<span class="hbar-label">{{ bar.label }}</span>
+											<span class="hbar-value">$ {{ bar.value | number:'1.2-2' }}</span>
+										</div>
+										<div class="hbar-track">
+											<div class="hbar-fill series-1" [style.width.%]="bar.width_pct"></div>
+										</div>
+										<div class="hbar-meta">{{ bar.count_display }} · {{ bar.share_display }}</div>
+									</div>
+								}
+								<div class="chart-note">Venta sin impuestos de los artículos asignados a cada área.</div>
+							</div>
+						</div>
+					</div>
+					<div class="col-12 col-lg-4">
+						<div class="card h-100">
+							<div class="card-header fw-bold">Pago a productores por área</div>
+							<div class="card-body">
+								@for (bar of production_payment_bar_array; track bar.key) {
+									<div class="hbar-row" [title]="bar.title">
+										<div class="hbar-head">
+											<span class="hbar-label">{{ bar.label }}</span>
+											<span class="hbar-value">$ {{ bar.value | number:'1.2-2' }}</span>
+										</div>
+										<div class="hbar-track">
+											<div class="hbar-fill series-2" [style.width.%]="bar.width_pct"></div>
+										</div>
+										<div class="hbar-meta">{{ bar.count_display }} · {{ bar.share_display }}</div>
+									</div>
+								}
+								<div class="chart-note">Pago guardado en el pago de producción, según el área de cada persona.</div>
+							</div>
+						</div>
+					</div>
+					<div class="col-12 col-lg-4">
+						<div class="card h-100">
+							<div class="card-header fw-bold">Merma por área (a costo)</div>
+							<div class="card-body">
+								@for (bar of production_merma_bar_array; track bar.key) {
+									<div class="hbar-row" [title]="bar.title">
+										<div class="hbar-head">
+											<span class="hbar-label">{{ bar.label }}</span>
+											<span class="hbar-value">$ {{ bar.value | number:'1.2-2' }}</span>
+										</div>
+										<div class="hbar-track">
+											<div class="hbar-fill series-3" [style.width.%]="bar.width_pct"></div>
+										</div>
+										<div class="hbar-meta">{{ bar.count_display }} · {{ bar.share_display }}</div>
+									</div>
+								}
+								<div class="chart-note">Merma validada en producción más la registrada en sucursales.</div>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<div class="row g-3 mb-3">
+					<div class="col-12">
+						<div class="card">
+							<div class="card-header fw-bold">Rentabilidad por área de producción</div>
+							<div class="card-body p-0">
+								<div class="table-responsive">
+									<table class="table table-sm mb-0 top-table">
+										<thead>
+											<tr>
+												<th>Área</th>
+												<th class="text-end">Ventas</th>
+												<th class="text-end">Costo de lo vendido</th>
+												<th class="text-end">Pago a productores</th>
+												<th class="text-end">Merma</th>
+												<th class="text-end">Margen</th>
+												<th class="text-end">% margen</th>
+											</tr>
+										</thead>
+										<tbody>
+											@for (row of production_row_array; track row.key) {
+												<tr>
+													<td>
+														<div>{{ row.name }}</div>
+														<div class="small text-secondary">{{ row.detail }}</div>
+													</td>
+													<td class="text-end">$ {{ row.sales | number:'1.2-2' }}</td>
+													<td class="text-end">$ {{ row.cost_of_sold | number:'1.2-2' }}</td>
+													<td class="text-end">
+														<div>$ {{ row.payment | number:'1.2-2' }}</div>
+														<div class="small text-secondary">{{ row.payment_detail }}</div>
+													</td>
+													<td class="text-end">
+														<div>$ {{ row.merma_cost | number:'1.2-2' }}</div>
+														<div class="small text-secondary">{{ row.merma_detail }}</div>
+													</td>
+													<td class="text-end fw-bold" [class]="row.margin_class">$ {{ row.margin | number:'1.2-2' }}</td>
+													<td class="text-end" [class]="row.margin_class">{{ row.margin_pct_display }}</td>
+												</tr>
+											}
+										</tbody>
+										@if (production_total_row) {
+											<tfoot>
+												<tr class="fw-bold">
+													<td>{{ production_total_row.name }}</td>
+													<td class="text-end">$ {{ production_total_row.sales | number:'1.2-2' }}</td>
+													<td class="text-end">$ {{ production_total_row.cost_of_sold | number:'1.2-2' }}</td>
+													<td class="text-end">$ {{ production_total_row.payment | number:'1.2-2' }}</td>
+													<td class="text-end">$ {{ production_total_row.merma_cost | number:'1.2-2' }}</td>
+													<td class="text-end" [class]="production_total_row.margin_class">$ {{ production_total_row.margin | number:'1.2-2' }}</td>
+													<td class="text-end" [class]="production_total_row.margin_class">{{ production_total_row.margin_pct_display }}</td>
+												</tr>
+											</tfoot>
+										}
+									</table>
+								</div>
+							</div>
+							<div class="card-footer chart-note">
+								Margen = ventas − costo de lo vendido − pago a productores − merma. El costo usa el promedio de compras o, si no hay, el costo de referencia del artículo.
+								Esta sección incluye todas las sucursales: las áreas de producción abastecen a todas.
+							</div>
+						</div>
+					</div>
+				</div>
+			}
+
+			<div class="row g-3 mb-3">
+				<div class="col-12 col-lg-4">
+					<div class="card h-100">
+						<div class="card-header fw-bold">Top 5 clientes (por ventas)</div>
+						<div class="card-body p-0">
+							<table class="table table-sm mb-0 top-table">
+								<thead>
+									<tr>
+										<th>Cliente</th>
+										<th class="text-end">Venta</th>
+										<th class="text-end">% del total</th>
+									</tr>
+								</thead>
+								<tbody>
+									@for (row of top_client_array; track row.key) {
+										<tr>
+											<td>
+												@if (row.href) {
+													<a [href]="row.href" target="_blank">{{ row.name }}</a>
+												} @else {
+													{{ row.name }}
+												}
+												<div class="top-detail">{{ row.detail }}</div>
+											</td>
+											<td class="text-end">$ {{ row.amount | number:'1.2-2' }}</td>
+											<td class="text-end">{{ row.share_display }}</td>
+										</tr>
+									} @empty {
+										<tr>
+											<td colspan="3" class="text-secondary">Sin ventas a clientes registrados en el periodo.</td>
+										</tr>
+									}
+								</tbody>
+							</table>
+							@if (walk_in_display) {
+								<div class="chart-note px-2 pb-2">{{ walk_in_display }}</div>
+							}
+						</div>
+					</div>
+				</div>
+				<div class="col-12 col-lg-4">
+					<div class="card h-100">
+						<div class="card-header fw-bold">Top 5 proveedores (por gasto)</div>
+						<div class="card-body p-0">
+							<table class="table table-sm mb-0 top-table">
+								<thead>
+									<tr>
+										<th>Proveedor</th>
+										<th class="text-end">Gasto</th>
+										<th class="text-end">% del total</th>
+									</tr>
+								</thead>
+								<tbody>
+									@for (row of top_provider_array; track row.key) {
+										<tr>
+											<td>
+												@if (row.router_link) {
+													<a [routerLink]="row.router_link">{{ row.name }}</a>
+												} @else {
+													{{ row.name }}
+												}
+												<div class="top-detail">{{ row.detail }}</div>
+											</td>
+											<td class="text-end">$ {{ row.amount | number:'1.2-2' }}</td>
+											<td class="text-end">{{ row.share_display }}</td>
+										</tr>
+									} @empty {
+										<tr>
+											<td colspan="3" class="text-secondary">Sin deudas de proveedor en el periodo.</td>
+										</tr>
+									}
+								</tbody>
+							</table>
+						</div>
+					</div>
+				</div>
+				<div class="col-12 col-lg-4">
+					<div class="card h-100">
+						<div class="card-header fw-bold">Top 5 clave SAT (compras)</div>
+						<div class="card-body p-0">
+							<table class="table table-sm mb-0 top-table">
+								<thead>
+									<tr>
+										<th>Clave SAT</th>
+										<th class="text-end">Compra</th>
+										<th class="text-end">% del total</th>
+									</tr>
+								</thead>
+								<tbody>
+									@for (row of top_clave_sat_array; track row.key) {
+										<tr>
+											<td>
+												{{ row.name }}
+												<div class="top-detail">{{ row.detail }}</div>
+											</td>
+											<td class="text-end">$ {{ row.amount | number:'1.2-2' }}</td>
+											<td class="text-end">{{ row.share_display }}</td>
+										</tr>
+									} @empty {
+										<tr>
+											<td colspan="3" class="text-secondary">Sin compras en el periodo.</td>
+										</tr>
+									}
+								</tbody>
+							</table>
+							<div class="chart-note px-2 pb-2">Clave SAT del artículo en nuestro catálogo, no la de la factura del proveedor.</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		}
+	}
+</div>
