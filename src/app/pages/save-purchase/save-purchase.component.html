@@ -38,8 +38,8 @@
 					<div class="form-control" *ngIf="!rest.user_permission.global_purchases">{{purchase_info.store.name | titlecase }}</div>
 				</div>
 				<div class="col-12 col-md-6 col-lg-2 form-group">
-					<label>Total</label>
-					<div>{{purchase_info.bill.total}}</div>
+					<label class="d-block text-end">Total</label>
+					<div class="text-end">{{purchase_info.bill.total | currency:'$'}}</div>
 				</div>
 				<div class="col-12 col-md-6 col-lg-2 form-group">
 					<label>Artículos</label>
@@ -72,54 +72,6 @@
 						</div>
 					</div>
 				</div>
-
-
-				<div class="col col-md-4 form-check form-switch mt-3" *ngIf="purchase_info.bank_movements_info.length == 0 && purchase_info.purchase.stock_status == 'PENDING'">
-					<label class="form-check-label">
-						<input type="checkbox" (click)="toggleMarkAsPaid()" class="form-check-input" [checked]="purchase_info.bill.paid_status == 'PAID'">
-						Marcar como Pagado
-					</label>
-				</div>
-				<!-- solo para introducir una vez los campos de pago (liquidacion) -->
-				<ng-container *ngIf="purchase_info.bill.paid_status == 'PAID' && purchase_info.bank_movements_info.length == 0">
-					<div class="row">
-						<div class="col-12 col-md-3">
-							<label class="">Fecha de Pago</label>
-							<input type="date" name="paid_date" [(ngModel)]="paid_date" class="form-control" [disabled]="purchase_info.bank_movements_info.length > 0" required>
-						</div>
-						<div class="col-12 col-md-3">
-							<label class="">Referencia</label>
-							<input type="text" name="reference" [(ngModel)]="reference"
-								class="form-control" [disabled]="purchase_info.bank_movements_info.length > 0">
-						</div>
-						<div class="col-12 col-md-3">
-							<label class="">Método de Pago</label>
-							<select name="transaction_type" [ngModel]="transaction_type" (ngModelChange)="transaction_type = $event; loadStoreBankAccounts()"
-								class="form-control" [disabled]="purchase_info.bank_movements_info.length > 0">
-								<option [ngValue]="null">Seleccionar</option>
-								<option value="CASH">Efectivo</option>
-								<option value="TRANSFER">Transferencia</option>
-								<option value="CHECK">Cheque</option>
-								<option value="CREDIT_CARD">Tarjeta de crédito</option>
-								<option value="DEBIT_CARD">Tarjeta de débito</option>
-							</select>
-						</div>
-						<div class="col-12 col-md-3">
-							<label class="">Cuenta Bancaria</label>
-							<select [(ngModel)]="selected_bank_account_id" name="bank_account_id" class="form-control"
-								[disabled]="purchase_info.bank_movements_info.length > 0">
-								<option [ngValue]="null">Seleccionar cuenta</option>
-								<option *ngFor="let sba of store_bank_accounts" [ngValue]="sba.store_bank_account.bank_account_id">
-									{{ sba.bank_account?.name || sba.bank_account?.alias }} - {{ sba.bank_account?.bank }}
-								</option>
-							</select>
-						</div>
-						<div class="col-12 col-md-3">
-							<label for="">Nota</label>
-							<textarea name="note" [(ngModel)]="note" cols="1" rows="1" class="form-control" [disabled]="purchase_info.bank_movements_info.length > 0"></textarea>
-						</div>
-					</div>
-				</ng-container>
 			</div>
 		</div>
 		<div class="card p-3 mt-3">
