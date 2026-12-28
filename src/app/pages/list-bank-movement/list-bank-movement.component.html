@@ -7,6 +7,7 @@
 			<button type="button" class="btn btn-secondary lift" (click)="location.back()">Volver</button>
 			@if (bank_account_id) {
 				<a class="btn btn-secondary lift ms-2" routerLink="/add-transfer" [queryParams]="{ bank_account_id: bank_account_id }">Traspaso</a>
+				<a class="btn btn-secondary lift ms-2" routerLink="/provider-advances" [queryParams]="{ bank_account_id: bank_account_id }">Anticipo a proveedor</a>
 			}
 		</div>
 	</div>
@@ -61,8 +62,8 @@
 		<div class="c-d-none c-d-md-flex c-row fw-bold border-bottom pb-2 mb-2">
 			<div class="col-1 pointer" (click)="sort('id', search_bank_movement)">ID</div>
 			<div class="col-1 pointer" (click)="sort('type', search_bank_movement)">Tipo</div>
-			<div class="col-1 pointer" (click)="sort('total', search_bank_movement)">Total</div>
-			<div class="col-2 pointer" (click)="sort('balance', search_bank_movement)">Saldo</div>
+			<div class="col-1 pointer text-end" (click)="sort('total', search_bank_movement)">Total</div>
+			<div class="col-2 pointer text-end" (click)="sort('balance', search_bank_movement)">Saldo</div>
 			<div class="col-1 pointer" (click)="sort('transaction_type', search_bank_movement)">Tipo</div>
 			<div class="col-1 pointer" (click)="sort('reference', search_bank_movement)">Referencia</div>
 			<div class="col-1">Cuenta</div>
@@ -78,11 +79,14 @@
 				</div>
 				<div class="col-6 col-md-1 px-0 px-md-1">
 					<span class="c-d-md-none fw-bold">Tipo: </span>{{ m.type === 'income' ? 'Ingreso' : 'Egreso' }}
+					@if (m.status === 'DELETED') {
+						<span class="badge bg-danger">Cancelado</span>
+					}
 				</div>
-				<div class="col-6 col-md-1 px-1 px-md-1">
+				<div class="col-6 col-md-1 px-1 px-md-1 text-end">
 					<span class="c-d-md-none fw-bold">Total: </span>{{ m.total | number:'1.2-2' }}
 				</div>
-				<div class="col-6 col-md-2 px-0 px-md-1">
+				<div class="col-6 col-md-2 px-0 px-md-1 text-end">
 					<span class="c-d-md-none fw-bold">Saldo: </span>{{ m.balance | number:'1.2-2' }}
 				</div>
 				<div class="col-6 col-md-1 px-1 px-md-1">
@@ -123,7 +127,7 @@
 				<div class="c-row border-bottom py-2 bg-light align-items-center">
 					<div class="col-md-3">
 						<label class="form-label small">Saldo</label>
-						<input type="number" class="form-control form-control-sm" [(ngModel)]="editing_balance" step="0.01" placeholder="Saldo" />
+						<input type="text" appMoneyInput class="form-control form-control-sm" [(ngModel)]="editing_balance" placeholder="Saldo" />
 					</div>
 					<div class="col-md-3">
 						<label class="form-label small">Fecha</label>

@@ -116,25 +116,30 @@
 			</div>
 		</div>
 		<div class="card-body p-4">
-			<p class="text-muted small">
+			@if (show_make_payment) {
+				<app-apply-provider-advance [provider_user_id]="provider.id" [currency_id]="total_to_pay_currency_id" [pending]="total_to_pay"
+					[selected_array]="selected_advances" (selected_arrayChange)="onAdvancesChange($event)" [(is_open)]="show_advances"></app-apply-provider-advance>
+			}
+			<p class="text-muted small" [hidden]="show_advances">
 				Se registrará un egreso por el concepto de pago de órdenes de compra del proveedor. Las facturas seleccionadas se irán liquidando en orden de antigüedad.
 			</p>
-			<form (ngSubmit)="makePayment()" ngNativeValidate>
+			<form (ngSubmit)="makePayment()" ngNativeValidate [hidden]="show_advances">
+				@if (remaining_to_pay > 0) {
 				<div class="mb-4">
 					<label for="payment_amount" class="form-label font-weight-bold">
 						Monto a Abonar ({{ total_to_pay_currency_id }})
 					</label>
 					<div class="input-group input-group-lg">
 						<span class="input-group-text">$</span>
-						<input type="number" step="0.01" min="0.01" [max]="total_to_pay" class="form-control font-weight-bold" id="payment_amount" [(ngModel)]="payment_amount" name="payment_amount" required>
+						<input type="text" appMoneyInput class="form-control font-weight-bold" id="payment_amount" [(ngModel)]="payment_amount" name="payment_amount" required>
 					</div>
 					<div class="form-text text-end">
-						Máximo posible: {{ total_to_pay | number: '1.2-2' }} {{ total_to_pay_currency_id }}
+						Máximo posible: {{ remaining_to_pay | number: '1.2-2' }} {{ total_to_pay_currency_id }}
 					</div>
 				</div>
 				<div class="mb-4">
 					<label>Metodo de Pago</label>
-					<select [(ngModel)]="selected_transaction_type" name="transaction_type" class="form-control" (ngModelChange)="loadStoreBankAccounts()">
+					<select [(ngModel)]="selected_transaction_type" name="transaction_type" class="form-control" (ngModelChange)="onTransactionTypeChange()">
 						<option [ngValue]="null">Seleccionar</option>
 						<option value="CASH">Efectivo</option>
 						<option value="TRANSFER">Transferencia</option>
@@ -144,14 +149,15 @@
 					</select>
 				</div>
 				<div class="mb-4">
-					<label>Cuenta Bancaria</label>
+					<label>Cuenta de donde sale el dinero</label>
 					<select [(ngModel)]="selected_bank_account_id" name="bank_account_id" class="form-control">
-						<option [ngValue]="null">Sin cuenta / Efectivo</option>
-						<option *ngFor="let sba of store_bank_accounts" [ngValue]="sba.store_bank_account.bank_account_id">
-							{{ sba.bank_account?.name }} - {{ sba.bank_account?.bank }}
-						</option>
+						<option [ngValue]="null">{{ bank_account_array.length ? 'Seleccionar' : 'Sin cuentas registradas' }}</option>
+						@for (bank_account of bank_account_array; track bank_account.id) {
+							<option [ngValue]="bank_account.id">{{ bank_account.label_display }}</option>
+						}
 					</select>
 				</div>
+				}
 				<div class="row g-2 justify-content-end">
 					<div class="col-6 col-md-3">
 						<button type="button" class="btn btn-outline-secondary w-100 py-2" (click)="show_make_payment = false">
@@ -159,7 +165,7 @@
 						</button>
 					</div>
 					<div class="col-6 col-md-4">
-						<button type="submit" class="btn btn-primary w-100 py-2 font-weight-bold" [disabled]="is_loading || payment_amount <= 0 || payment_amount > total_to_pay">
+						<button type="submit" class="btn btn-primary w-100 py-2 font-weight-bold" [disabled]="is_loading || payment_amount + advances_total <= 0 || payment_amount > remaining_to_pay">
 							<span *ngIf="!is_loading">Confirmar Pago</span>
 							<span *ngIf="is_loading" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
 						</button>

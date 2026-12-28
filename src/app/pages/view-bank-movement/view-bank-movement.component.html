@@ -4,6 +4,9 @@
 			<h1 class="my-0">Movimiento Bancario #{{ bank_movement?.id }}</h1>
 		</div>
 		<div class="col-auto">
+			@if (rest.user_permission.cancel_payments && is_provider_payment && payment?.status === 'ACTIVE' && bank_movement?.status === 'ACTIVE') {
+				<button type="button" class="btn btn-danger me-2" (click)="cancelPayment(payment!)" [disabled]="is_loading">Cancelar pago</button>
+			}
 			<button type="button" class="btn btn-secondary" (click)="goBack()">Volver</button>
 		</div>
 	</div>
@@ -252,10 +255,10 @@
 									<td class="text-end">{{ bmb.bank_movement_bill.amount | currency }}</td>
 									<td>{{ bmb.bill?.paid_status || '—' }}</td>
 									<td>
-										@if (bmb.purchase)
+										@if (bmb.bill?.purchase_id)
 										{
-											<a class="btn btn-primary btn-sm" [routerLink]="['/purchase/edit', bmb.purchase.id]">
-												OC #{{ bmb.purchase.id }} - {{ bmb.purchase.provider_name || '—' }}
+											<a class="btn btn-primary btn-sm" [routerLink]="['/purchase/edit', bmb.bill?.purchase_id]">
+												OC #{{ bmb.bill?.purchase_id }} - {{ provider_user?.name || '—' }}
 											</a>
 										}
 										@else

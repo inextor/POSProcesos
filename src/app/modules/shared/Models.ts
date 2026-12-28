@@ -425,6 +425,31 @@ export interface ReenviarFacturaRequest
 	order_id:number;
 }
 
+export interface ProviderAdvance
+{
+	bank_movement_id: number;
+	payment_id: number;
+	provider_user_id: number;
+	provider_name: string;
+	bank_account_id: number | null;
+	bank_account_name: string | null;
+	currency_id: string;
+	total: number;
+	applied_amount: number;
+	available_amount: number;
+	transaction_type: string;
+	reference: string | null;
+	note: string | null;
+	paid_date: string | null;
+	created: string;
+}
+
+export interface ApplyProviderAdvancesRequest
+{
+	bill_ids: number[];
+	advances: { bank_movement_id: number; amount: number }[];
+}
+
 export interface BankMovementBillInfo
 {
 	bank_movement_bill?:Bank_Movement_Bill;
