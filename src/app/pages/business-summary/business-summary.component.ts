@@ -24,6 +24,10 @@ interface SummaryTotals
 	gross_margin_pct: number | null;
 	collected: number;
 	paid_to_providers: number;
+	cash_expenses: number;
+	returns_coupon: number;
+	returns_money: number;
+	returns_count: number;
 	receivable_total: number;
 	receivable_overdue: number;
 	payable_total: number;
@@ -62,6 +66,7 @@ interface CashFlowMonth
 	month: string;
 	collected: number;
 	paid: number;
+	expenses: number;
 	net: number;
 }
 
@@ -210,6 +215,7 @@ interface GroupedColumn
 	label: string;
 	collected: number;
 	paid: number;
+	expenses: number;
 	net: number;
 	collected_height_pct: number;
 	paid_height_pct: number;
@@ -332,6 +338,7 @@ export class BusinessSummaryComponent extends BaseComponent implements OnInit
 	cash_flow_column_array: GroupedColumn[] = [];
 	cash_flow_collected_total: number = 0;
 	cash_flow_paid_total: number = 0;
+	cash_flow_expenses_total: number = 0;
 	cash_flow_net_total: number = 0;
 	cash_flow_net_class: string = '';
 	invoiced_column_array: ColumnBar[] = [];
@@ -340,6 +347,9 @@ export class BusinessSummaryComponent extends BaseComponent implements OnInit
 	top_provider_array: TopRow[] = [];
 	top_clave_sat_array: TopRow[] = [];
 	sales_without_cost: number = 0;
+	returns_coupon: number = 0;
+	returns_money: number = 0;
+	returns_count: number = 0;
 	is_store_filtered: boolean = false;
 	walk_in_display: string = '';
 
@@ -583,6 +593,9 @@ export class BusinessSummaryComponent extends BaseComponent implements OnInit
 		this.has_report = true;
 		this.is_store_filtered = this.store_id !== 'ALL';
 		this.sales_without_cost = summary.sales_without_cost;
+		this.returns_coupon = summary.returns_coupon || 0;
+		this.returns_money = summary.returns_money || 0;
+		this.returns_count = summary.returns_count || 0;
 		this.kpi_card_array = this.getKpiCards(summary);
 
 		this.sales_chart_title = response.granularity === 'MONTH' ? 'Ventas por mes' : 'Ventas por día';
@@ -650,7 +663,7 @@ export class BusinessSummaryComponent extends BaseComponent implements OnInit
 		const gross_profit_help = 'Ventas sin impuestos $' + this.formatMoney(summary.net_sales_before_tax)
 			+ ' − costo de lo vendido $' + this.formatMoney(summary.cost_of_sold)
 			+ '. Se quita el IVA/IEPS porque no es dinero del negocio y el costo no los incluye.'
-			+ ' El costo es lo vendido × el costo promedio de compra de cada artículo (o su costo de referencia si no tiene compras).'
+			+ ' El costo es lo vendido × el costo promedio de compra del artículo en ese mes (o la última compra anterior; sin compras, su costo de referencia).'
 			+ ' No resta nómina, pago a productores, renta ni otros gastos: es lo que queda para cubrirlos.';
 		const previous_detail = 'Comparado con ' + this.comparison_label;
 
@@ -659,7 +672,7 @@ export class BusinessSummaryComponent extends BaseComponent implements OnInit
 			{ label: 'Tickets', value: summary.orders_count, is_money: false, detail: 'Antes ' + summary.previous_orders_count, change_display: orders_change.display, change_class: orders_change.css_class, link: null, link_query_params: null, help: 'Número de ventas cerradas en el periodo. ' + previous_detail + '.', is_help_open: false },
 			{ label: 'Ticket promedio', value: summary.average_ticket, is_money: true, detail: 'Antes $' + this.formatMoney(summary.previous_average_ticket), change_display: ticket_change.display, change_class: ticket_change.css_class, link: null, link_query_params: null, help: 'Ventas entre número de tickets: cuánto gasta en promedio cada cliente por compra. ' + previous_detail + '.', is_help_open: false },
 			{ label: 'Utilidad bruta', value: summary.gross_profit, is_money: true, detail: margin_detail, change_display: '', change_class: '', link: null, link_query_params: null, help: gross_profit_help, is_help_open: false },
-			{ label: 'Cobrado a clientes', value: summary.collected, is_money: true, detail: 'Pagado a proveedores $' + this.formatMoney(summary.paid_to_providers), change_display: 'Neto $' + this.formatMoney(net_flow), change_class: net_flow < 0 ? 'text-danger' : 'text-success', link: null, link_query_params: null, help: 'Dinero que realmente entró por pagos de clientes en el periodo, contra lo que se pagó a deudas de proveedor. No es lo mismo que ventas: incluye abonos de ventas anteriores y no cuenta lo vendido a crédito. Los gastos que no están ligados a una deuda (nómina, gastos de caja) no se restan aquí.', is_help_open: false },
+			{ label: 'Cobrado a clientes', value: summary.collected, is_money: true, detail: 'Pagado a proveedores $' + this.formatMoney(summary.paid_to_providers) + ' · Gastos y retiros de caja $' + this.formatMoney(summary.cash_expenses), change_display: 'Neto $' + this.formatMoney(net_flow), change_class: net_flow < 0 ? 'text-danger' : 'text-success', link: null, link_query_params: null, help: 'Dinero que realmente entró por pagos de clientes en el periodo, contra lo que se pagó a deudas de proveedor. No es lo mismo que ventas: incluye abonos de ventas anteriores y no cuenta lo vendido a crédito, ni cupones, ni pagos cancelados. Los gastos y retiros de caja (nómina, luz, retiros de efectivo) se muestran aparte y no se restan del neto.', is_help_open: false },
 			{ label: 'Por cobrar', value: summary.receivable_total, is_money: true, detail: 'Más de 30 días $' + this.formatMoney(summary.receivable_overdue), change_display: '', change_class: '', link: '/accounts-receivable-report', link_query_params: this.getStoreQueryParams(), help: 'Saldo pendiente de las ventas a crédito al día de hoy (no depende del periodo).', is_help_open: false },
 			{ label: 'Por pagar', value: summary.payable_total, is_money: true, detail: 'Saldo con proveedores hoy', change_display: '', change_class: '', link: '/accounts-payable-report', link_query_params: this.getStoreQueryParams(), help: 'Saldo pendiente con proveedores al día de hoy (no depende del periodo).', is_help_open: false }
 		];
@@ -865,6 +878,7 @@ export class BusinessSummaryComponent extends BaseComponent implements OnInit
 				label,
 				collected: row.collected,
 				paid: row.paid,
+				expenses: row.expenses,
 				net: row.net,
 				collected_height_pct: this.getPct(row.collected, this.cash_flow_scale.max),
 				paid_height_pct: this.getPct(row.paid, this.cash_flow_scale.max),
@@ -877,6 +891,7 @@ export class BusinessSummaryComponent extends BaseComponent implements OnInit
 
 		this.cash_flow_collected_total = rows.reduce((sum, row) => sum + row.collected, 0);
 		this.cash_flow_paid_total = rows.reduce((sum, row) => sum + row.paid, 0);
+		this.cash_flow_expenses_total = rows.reduce((sum, row) => sum + row.expenses, 0);
 		this.cash_flow_net_total = this.cash_flow_collected_total - this.cash_flow_paid_total;
 		this.cash_flow_net_class = this.cash_flow_net_total < 0 ? 'text-danger' : 'text-success';
 	}
