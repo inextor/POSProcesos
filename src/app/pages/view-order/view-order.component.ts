@@ -1615,6 +1615,13 @@ export class ViewOrderComponent extends BaseComponent implements OnInit
 		return Math.round(total * 100) / 100;
 	}
 
+	//Lo que falta de restar de la deuda: lo que ya se uso del cupon esta en amount_paid, de esta u otra orden
+	computeUnusedReturnsTotal(): number
+	{
+		let total = this.returns_info_array.reduce((sum, r) => sum + (Number(r?.returns?.total) || 0) - (Number(r?.returns?.amount_paid) || 0), 0);
+		return Math.round(total * 100) / 100;
+	}
+
 	computeOrderNetTotal(): number
 	{
 		if (!this.order_info?.order)
@@ -1633,8 +1640,10 @@ export class ViewOrderComponent extends BaseComponent implements OnInit
 		if (this.order_info.order.paid_status == 'PAID')
 			return 0;
 
+		let total = Number(this.order_info.order.total) || 0;
+		let discount = Number(this.order_info.order.discount) || 0;
 		let amount_paid = Number(this.order_info.order.amount_paid) || 0;
-		return Math.round((this.computeOrderNetTotal() - amount_paid) * 100) / 100;
+		return Math.round((total - discount - this.computeUnusedReturnsTotal() - amount_paid) * 100) / 100;
 	}
 
 	generateCreditNoteByGroups()

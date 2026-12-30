@@ -340,6 +340,7 @@ export interface ReturnItemInfo
 
 export interface ReturnsInfo
 {
+	applied_to_order_amount?:number; //Lo que se desconto de la deuda de la misma orden
 	returns:Returns;
 	items:ReturnItemInfo[];
 	cashier_user:User;
