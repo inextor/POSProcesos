@@ -625,6 +625,9 @@
 													</td>
 													<td class="text-center">
 														{{return_info.returns.type === 'RETURN_MONEY' ? 'Cancelación' : (return_info.returns.type === 'RETURN_COUPON' ? 'Cupón' : (return_info.returns.type | titlecase))}}
+														@if (return_info.applied_to_order_amount) {
+															<div class="small text-muted">Descontado de la deuda: {{return_info.applied_to_order_amount | currency}}</div>
+														}
 													</td>
 													<td class="text-center">
 														{{items.returned_item.returned_qty | number}}
