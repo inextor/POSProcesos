@@ -1,11 +1,11 @@
-import { Component, EventEmitter, Injector, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Utils } from '../../modules/shared/Utils';
 import { BaseComponent } from '../../modules/shared/base/base.component';
 import { ProviderAdvance } from '../../modules/shared/Models';
-import { MoneyInputDirective } from '../../directives/money-input.directive';
+import { Utils } from '../../modules/shared/Utils';
 import { LoadingComponent } from '../loading/loading.component';
+import { MoneyInputDirective } from '../../modules/shared/directives/money-input.directive';
 
 export interface SelectedProviderAdvance extends ProviderAdvance
 {
@@ -17,7 +17,7 @@ export interface SelectedProviderAdvance extends ProviderAdvance
 @Component({
 	selector: 'app-apply-provider-advance',
 	standalone: true,
-	imports: [CommonModule, FormsModule, MoneyInputDirective, LoadingComponent],
+	imports: [CommonModule, FormsModule, LoadingComponent, MoneyInputDirective],
 	templateUrl: './apply-provider-advance.component.html',
 	styleUrl: './apply-provider-advance.component.css'
 })
@@ -34,11 +34,6 @@ export class ApplyProviderAdvanceComponent extends BaseComponent implements OnCh
 	advance_array: SelectedProviderAdvance[] = [];
 	available_array: SelectedProviderAdvance[] = [];
 	total_available: number = 0;
-
-	constructor(injector: Injector)
-	{
-		super(injector);
-	}
 
 	ngOnChanges(changes: SimpleChanges): void
 	{
@@ -64,13 +59,13 @@ export class ApplyProviderAdvanceComponent extends BaseComponent implements OnCh
 
 		this.is_loading = true;
 
-		this.subs.sink = this.rest.getProviderAdvances(this.provider_user_id).subscribe
+		this.subs.sink = this.rest.getReportByPath('getProviderAdvances', { provider_user_id: this.provider_user_id, only_available: 1 }).subscribe
 		({
-			next: (response) =>
+			next: (response: { data: ProviderAdvance[] }) =>
 			{
 				this.is_loading = false;
 				this.advance_array = response.data
-					.filter(advance => advance.currency_id == this.currency_id)
+					.filter(advance => advance.currency_id === this.currency_id)
 					.map(advance => ({
 						...advance,
 						date_display: advance.paid_date ? Utils.getDateFromUTCMysqlString(advance.paid_date) : null,
@@ -78,20 +73,16 @@ export class ApplyProviderAdvanceComponent extends BaseComponent implements OnCh
 					}));
 				this.filterAvailable();
 			},
-			error: (error) =>
-			{
-				this.is_loading = false;
-				this.showError(error);
-			}
+			error: (error) => this.showError(error)
 		});
 	}
 
 	filterAvailable(): void
 	{
 		this.available_array = this.advance_array.filter(advance =>
-			!this.selected_array.some(selected => selected.bank_movement_id == advance.bank_movement_id)
+			!this.selected_array.some(selected => selected.bank_movement_id === advance.bank_movement_id)
 		);
-		this.total_available = this.available_array.reduce((sum, advance) => sum + advance.available_amount, 0);
+		this.total_available = this.available_array.reduce((total, advance) => total + advance.available_amount, 0);
 	}
 
 	open(): void
@@ -107,7 +98,7 @@ export class ApplyProviderAdvanceComponent extends BaseComponent implements OnCh
 
 	selectAdvance(advance: SelectedProviderAdvance): void
 	{
-		const selected_total = this.selected_array.reduce((sum, selected) => sum + (selected.amount || 0), 0);
+		const selected_total = this.selected_array.reduce((total, selected) => total + (selected.amount || 0), 0);
 		const remaining = Math.round((this.pending - selected_total) * 100) / 100;
 
 		if (remaining <= 0)

@@ -1,0 +1,114 @@
+<div class="container-fluid">
+	<div class="row align-items-center">
+		<div class="col-8">
+			<h1 class="my-3">Anticipos a Proveedores</h1>
+		</div>
+		<div class="col-4 text-end">
+			<button type="button" class="btn btn-secondary" (click)="location.back()">Volver</button>
+		</div>
+	</div>
+	<app-loading [is_loading]="is_loading"></app-loading>
+
+	<div class="card p-3 mt-3">
+		<h5>Registrar anticipo</h5>
+		<form (ngSubmit)="save()" ngNativeValidate>
+			<div class="row">
+				<div class="col-12 col-md-6 my-2">
+					<label class="form-label">Proveedor</label>
+					@if (provider) {
+						<div class="input-group">
+							<input type="text" name="provider_name" class="form-control" [ngModel]="provider.name" readonly>
+							<button type="button" class="btn btn-secondary" (click)="provider = null">Cambiar</button>
+						</div>
+					} @else {
+						<app-search-providers null_user_string="Ninguno" (user_selected)="provider = $event"></app-search-providers>
+					}
+				</div>
+				<div class="col-12 col-md-6 my-2">
+					<label class="form-label" for="advance_bank_account_id">Cuenta de donde sale el dinero</label>
+					<select id="advance_bank_account_id" name="bank_account_id" class="form-control" [(ngModel)]="bank_account_id" (ngModelChange)="onBankAccountChange()" required>
+						<option [ngValue]="null">Seleccionar</option>
+						@for (bank_account of bank_account_array; track bank_account.id) {
+							<option [ngValue]="bank_account.id">{{ bank_account.alias || bank_account.name }} - {{ bank_account.bank }} ({{ bank_account.currency }})</option>
+						}
+					</select>
+				</div>
+				<div class="col-12 col-md-4 my-2">
+					<label class="form-label" for="advance_amount">Monto</label>
+					<input type="text" appMoneyInput id="advance_amount" name="amount" class="form-control" [(ngModel)]="amount" required>
+				</div>
+				<div class="col-12 col-md-4 my-2">
+					<label class="form-label" for="advance_transaction_type">Método de pago</label>
+					<select id="advance_transaction_type" name="transaction_type" class="form-control" [(ngModel)]="transaction_type" required>
+						<option value="TRANSFER">Transferencia</option>
+						<option value="CASH">Efectivo</option>
+						<option value="CHECK">Cheque</option>
+						<option value="CREDIT_CARD">Tarjeta de crédito</option>
+						<option value="DEBIT_CARD">Tarjeta de débito</option>
+					</select>
+				</div>
+				<div class="col-12 col-md-4 my-2">
+					<label class="form-label" for="advance_paid_date">Fecha</label>
+					<input type="date" id="advance_paid_date" name="paid_date" class="form-control" [(ngModel)]="paid_date" [max]="today" required>
+				</div>
+				<div class="col-12 col-md-4 my-2">
+					<label class="form-label" for="advance_reference">Referencia</label>
+					<input type="text" id="advance_reference" name="reference" class="form-control" [(ngModel)]="reference">
+				</div>
+				<div class="col-12 col-md-8 my-2">
+					<label class="form-label" for="advance_note">Nota</label>
+					<input type="text" id="advance_note" name="note" class="form-control" [(ngModel)]="note">
+				</div>
+			</div>
+			<div class="text-end mt-2">
+				<button type="submit" class="btn btn-primary" [disabled]="is_loading">Registrar anticipo</button>
+			</div>
+		</form>
+	</div>
+
+	<div class="card p-3 mt-3">
+		<div class="d-flex justify-content-between align-items-center mb-2">
+			<h5 class="mb-0">Anticipos registrados</h5>
+			<span>Disponible: <b>{{ total_available | number:'1.2-2' }}</b></span>
+		</div>
+		<div class="table-responsive">
+			<table class="table table-sm mb-0">
+				<thead>
+					<tr>
+						<th>Fecha</th>
+						<th>Proveedor</th>
+						<th>Cuenta</th>
+						<th>Referencia</th>
+						<th class="text-end">Monto</th>
+						<th class="text-end">Aplicado</th>
+						<th class="text-end">Disponible</th>
+						<th class="text-end">Acciones</th>
+					</tr>
+				</thead>
+				<tbody>
+					@for (advance of advance_array; track advance.bank_movement_id) {
+						<tr>
+							<td>{{ advance.date_display | date:'dd/MM/yyyy' }}</td>
+							<td>{{ advance.provider_name }}</td>
+							<td>{{ advance.bank_account_name || '-' }}</td>
+							<td>{{ advance.reference || '-' }}</td>
+							<td class="text-end">{{ advance.total | number:'1.2-2' }} {{ advance.currency_id }}</td>
+							<td class="text-end">{{ advance.applied_amount | number:'1.2-2' }}</td>
+							<td class="text-end fw-bold">{{ advance.available_amount | number:'1.2-2' }}</td>
+							<td class="text-end">
+								<a class="btn btn-sm btn-primary" [routerLink]="['/view-bank-movement', advance.bank_movement_id]">Ver</a>
+								@if (rest.user_permission.cancel_payments) {
+									<button type="button" class="btn btn-sm btn-danger ms-1" [disabled]="is_loading" (click)="cancelAdvance(advance)">Cancelar</button>
+								}
+							</td>
+						</tr>
+					} @empty {
+						<tr>
+							<td colspan="8" class="text-center p-3">No hay anticipos registrados.</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	</div>
+</div>

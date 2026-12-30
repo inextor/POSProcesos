@@ -1,8 +1,8 @@
 import { Component, OnInit, Injector } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
-import { of, forkJoin } from 'rxjs';
-import { mergeMap } from 'rxjs/operators';
+import { BehaviorSubject, combineLatest, of, forkJoin } from 'rxjs';
+import { filter, mergeMap } from 'rxjs/operators';
 import { BaseComponent } from '../../modules/shared/base/base.component';
 import { PaymentInfo, MovementInfo, BankMovementBillInfo } from '../../modules/shared/Models';
 import {
@@ -11,7 +11,6 @@ import {
 	Bank_Account,
 	User,
 	Order,
-	Purchase,
 	Bill,
 	Bank_Movement_Bill,
 	Bank_Movement_Order,
@@ -22,7 +21,6 @@ interface BankMovementBillDisplay
 {
 	bank_movement_bill: Bank_Movement_Bill;
 	bill: Bill | null;
-	purchase: Purchase | null;
 	folio_display: string;
 }
 
@@ -73,6 +71,10 @@ export class ViewBankMovementComponent extends BaseComponent implements OnInit
 	type_badge_class: string = '';
 	status_badge_class: string = '';
 	payment_type_label: string = '';
+	is_provider_payment: boolean = false;
+	payment_movements_count: number = 0;
+
+	reload$ = new BehaviorSubject<void>(undefined);
 
 	constructor(injector: Injector)
 	{
@@ -83,9 +85,9 @@ export class ViewBankMovementComponent extends BaseComponent implements OnInit
 	{
 		this.setTitle('Movimiento Bancario');
 
-		this.subs.sink = this.route.paramMap
+		this.subs.sink = combineLatest([this.route.paramMap, this.reload$])
 		.pipe(
-			mergeMap((params) =>
+			mergeMap(([params]) =>
 			{
 				const id_str = params.get('id');
 				if (!id_str)
@@ -104,6 +106,7 @@ export class ViewBankMovementComponent extends BaseComponent implements OnInit
 				this.received_by_user = null;
 				this.client_user = null;
 				this.provider_user = null;
+				this.is_provider_payment = false;
 
 				const id = parseInt(id_str);
 				const rest_bank_movement = this.rest.initRestSimple<Bank_Movement>('bank_movement');
@@ -148,19 +151,11 @@ export class ViewBankMovementComponent extends BaseComponent implements OnInit
 							.map((bmo) => bmo.order_id)
 							.filter((value): value is number => value != null && value > 0);
 
-						const raw_bills: BankMovementBillInfo[] = movement ? movement.bank_movement_bills || [] : [];
-						const purchase_ids = raw_bills
-							.map((entry) => entry.bill?.purchase_id)
-							.filter((value): value is number => value != null && value > 0);
-
 						return forkJoin({
 							response: of(response),
 							movement: of(movement),
 							orders_response: order_ids.length > 0
 								? this.rest.initRestSimple<Order>('order').search({ csv: { id: order_ids } as any, limit: 9999 })
-								: of({ total: 0, data: [] }),
-							purchases_response: purchase_ids.length > 0
-								? this.rest.initRestSimple<Purchase>('purchase').search({ csv: { id: purchase_ids } as any, limit: 9999 })
 								: of({ total: 0, data: [] }),
 						});
 					})
@@ -178,7 +173,6 @@ export class ViewBankMovementComponent extends BaseComponent implements OnInit
 
 				const bank_movement = response.response.bank_movement;
 				const orders = response.orders_response.data || [];
-				const purchases = response.purchases_response.data || [];
 
 				this.bank_movement = bank_movement;
 				this.bank_account = response.response.bank_account;
@@ -214,17 +208,18 @@ export class ViewBankMovementComponent extends BaseComponent implements OnInit
 				this.bm_bills_display_array = (is_income ? [] : movement_bank_movement_bills)
 					.map((entry: BankMovementBillInfo) => {
 						const bill: Bill | null = entry.bill || null;
-						const purchase: Purchase | null = bill?.purchase_id
-							? purchases.find((p) => p.id === bill.purchase_id) || null
-							: null;
 						const folio_display = bill?.folio || (bill?.id != null ? 'Factura #' + bill.id : '—');
 						return {
 							bank_movement_bill: entry.bank_movement_bill as Bank_Movement_Bill,
 							bill,
-							purchase,
 							folio_display,
 						};
 					});
+
+				// Las comisiones y los gastos sin proveedor no se cancelan desde aqui
+				this.is_provider_payment = this.bm_bills_display_array.length > 0
+					&& this.bm_bills_display_array.every((entry) => !!entry.bill?.provider_user_id && !entry.bill?.commission_order_id);
+				this.payment_movements_count = response.response.payment_info?.movements?.length || 0;
 
 				this.setTitle('Movimiento Bancario #' + bank_movement.id);
 				this.is_loading = false;
@@ -234,6 +229,34 @@ export class ViewBankMovementComponent extends BaseComponent implements OnInit
 				this.showError(error);
 				this.is_loading = false;
 			},
+		});
+	}
+
+	cancelPayment(payment: Payment): void
+	{
+		const amount = payment.payment_amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+		const message = (this.payment_movements_count > 1
+			? `Este pago tiene ${this.payment_movements_count} movimientos y se cancelarán todos. Se devolverán $${amount} a las cuentas de donde salieron.`
+			: `Se devolverán $${amount} a la cuenta de donde salió.`)
+			+ ' Las compras pagadas volverán a quedar pendientes.';
+
+		this.subs.sink = this.confirmation.showConfirmAlert(payment, 'Cancelar pago', message, 'Cancelar pago', 'Regresar').pipe
+		(
+			filter((result) => result.accepted),
+			mergeMap(() =>
+			{
+				this.is_loading = true;
+				return this.rest.cancelPayment(payment.id);
+			})
+		)
+		.subscribe
+		({
+			next: () =>
+			{
+				this.showSuccess('El pago se canceló correctamente');
+				this.reload$.next();
+			},
+			error: (error) => this.showError(error)
 		});
 	}
 

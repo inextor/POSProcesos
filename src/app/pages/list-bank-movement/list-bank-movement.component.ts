@@ -7,6 +7,7 @@ import { RestSimple, SearchObject } from '../../modules/shared/services/Rest';
 import { Bank_Movement, Bank_Account } from '../../modules/shared/RestModels';
 import { ShortDatePipe } from '../../modules/shared/pipes/short-date.pipe';
 import { PaginationComponent } from '../../components/pagination/pagination.component';
+import { MoneyInputDirective } from '../../modules/shared/directives/money-input.directive';
 import { Utils } from '../../modules/shared/Utils';
 import { forkJoin, mergeMap } from 'rxjs';
 
@@ -27,7 +28,7 @@ const TRANSACTION_LABELS: Record<string, string> = {
 
 @Component({
 	selector: 'app-list-bank-movement',
-	imports: [CommonModule, RouterModule, FormsModule, ShortDatePipe, PaginationComponent],
+	imports: [CommonModule, RouterModule, FormsModule, ShortDatePipe, PaginationComponent, MoneyInputDirective],
 	templateUrl: './list-bank-movement.component.html',
 	styleUrl: './list-bank-movement.component.css'
 })

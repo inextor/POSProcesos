@@ -7,7 +7,7 @@ import { BaseComponent } from '../../modules/shared/base/base.component';
 import { forkJoin, of } from 'rxjs';
 import { LoadingComponent } from '../../components/loading/loading.component';
 import { mergeMap } from 'rxjs/operators';
-import { BillInfo, PurchaseInfo } from '../../modules/shared/Models';
+import { BillInfo, ProviderAdvance, PurchaseInfo } from '../../modules/shared/Models';
 import { environment } from '../../../environments/environment';
 import { Utils } from '../../modules/shared/Utils';
 
@@ -105,9 +105,10 @@ export class ReporteEstadoCuentaProveedorComponent extends BaseComponent impleme
 				return forkJoin({
 					provider: this.rest_user.get(provider_user_id),
 					bills: this.getProviderBills(provider_user_id, end),
+					advances: this.rest.getReportByPath('getProviderAdvances', { provider_user_id }),
 					store: this.rest_store.get(this.rest?.user?.store_id as number),
 					preferences: this.rest_preferences.get(1),
-					balance: this.rest.getReportByPath('getProviderBalance', { to_date: Utils.getLocalMysqlStringFromDate(start), provider_user_id: provider_user_id }),
+					balance: this.rest.getReportByPath('getProviderBalance', { to_date: Utils.getUTCMysqlStringFromDate(new Date(start.getTime() - 1000)), provider_user_id: provider_user_id }),
 					range_start: of(start),
 					range_end: of(end)
 				});
@@ -132,6 +133,7 @@ export class ReporteEstadoCuentaProveedorComponent extends BaseComponent impleme
 				return forkJoin
 				({
 					bills: of(response.bills),
+					advances: of(response.advances),
 					purchases: purchases_obs,
 					range_start: of(response.range_start),
 					range_end: of(response.range_end),
@@ -151,7 +153,7 @@ export class ReporteEstadoCuentaProveedorComponent extends BaseComponent impleme
 					(response.purchases.data || []).map((pi: PurchaseInfo) => [pi.purchase.id, pi])
 				);
 
-				this.report_items = this.generateReport(this.bills_in_range, purchase_map, response.range_start, response.range_end);
+				this.report_items = this.generateReport(this.bills_in_range, purchase_map, response.range_start, response.range_end, response.advances.data);
 				this.calculateTotals();
 				this.is_loading = false;
 			}
@@ -167,7 +169,7 @@ export class ReporteEstadoCuentaProveedorComponent extends BaseComponent impleme
 		});
 	}
 
-	generateReport(bills: BillInfo[], purchase_map: Map<number, PurchaseInfo>, range_start: Date, range_end: Date): ReporteItem[]
+	generateReport(bills: BillInfo[], purchase_map: Map<number, PurchaseInfo>, range_start: Date, range_end: Date, advance_array: ProviderAdvance[]): ReporteItem[]
 	{
 		let all_items: any[] = [];
 		const provider_bill_ids = new Set(bills.map(b => Number(b.bill.id)));
@@ -246,6 +248,7 @@ export class ReporteEstadoCuentaProveedorComponent extends BaseComponent impleme
 			bill_ids: Set<number>;
 		}
 		const payment_map = new Map<number, PaymentEntry>();
+		const advance_ids = new Set(advance_array.map(advance => advance.bank_movement_id));
 
 		for(const bi of bills)
 		{
@@ -253,6 +256,8 @@ export class ReporteEstadoCuentaProveedorComponent extends BaseComponent impleme
 			{
 				const bm_id = Number(bmi.bank_movement?.id);
 				if(!bm_id) continue;
+				// Los anticipos van completos en su propio renglon
+				if(advance_ids.has(bm_id)) continue;
 
 				const bm_created = bmi.bank_movement.created instanceof Date ? bmi.bank_movement.created : new Date(bmi.bank_movement.created as any);
 				if(bm_created < range_start || bm_created > range_end) continue;
@@ -312,6 +317,32 @@ export class ReporteEstadoCuentaProveedorComponent extends BaseComponent impleme
 				is_first_of_bill: false,
 				purchase_id: null,
 				payment_id: entry.bank_movement?.payment_id ?? null
+			});
+		}
+
+		for(const advance of advance_array)
+		{
+			const advance_created = Utils.getDateFromUTCMysqlString(advance.created);
+
+			if(advance_created < range_start || advance_created > range_end)
+				continue;
+
+			all_items.push({
+				fecha: advance_created,
+				folio: advance.reference || `#${advance.payment_id}`,
+				concepto: 'Anticipo',
+				producto: '',
+				cantidad: null,
+				precio_unitario: null,
+				forma_pago: this.getPaymentMethodName(advance.transaction_type),
+				metodo_pago: '',
+				cargo: 0,
+				abono: advance.total,
+				type: 'payment',
+				bill_id: 0,
+				is_first_of_bill: false,
+				purchase_id: null,
+				payment_id: advance.payment_id
 			});
 		}
 

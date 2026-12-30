@@ -4,7 +4,6 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 // Campo de dinero: muestra 1,234.50 a la derecha y entrega el numero (o null) al ngModel
 @Directive({
 	selector: 'input[appMoneyInput]',
-	standalone: true,
 	host: {
 		'class': 'text-end',
 		'inputmode': 'decimal',

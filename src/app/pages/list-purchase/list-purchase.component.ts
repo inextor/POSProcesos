@@ -284,8 +284,6 @@ export class ListPurchaseComponent extends BaseComponent implements OnInit
 			}),
 			mergeMap((response) =>
 			{
-				purchase_info.purchase.status = 'DELETED';
-
 				let purchase:Purchase = {...purchase_info.purchase};
 				purchase.status = 'DELETED';
 
@@ -299,7 +297,7 @@ export class ListPurchaseComponent extends BaseComponent implements OnInit
 				this.showSuccess('La compra se elimino con exito');
 				this.purchase_info_list = this.purchase_info_list.filter(p => p.purchase.id != purchase_info.purchase.id);
 			},
-			error:(error) => this.showError(error)
+			error:(error: any) => this.showError(error)
 		})
 	}
 }

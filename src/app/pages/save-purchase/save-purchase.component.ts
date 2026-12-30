@@ -1,10 +1,9 @@
 import { Component, OnInit, Injector } from '@angular/core';
 import { BaseComponent } from '../../modules/shared/base/base.component';
 import { ItemInfo, PurchaseDetailInfo, PurchaseInfo} from '../../modules/shared/Models';
-import { Bank_Account, Currency, Currency_Rate, Purchase, Purchase_Detail, Store, Store_Bank_Account, User} from '../../modules/shared/RestModels';
+import { Currency, Currency_Rate, Purchase, Purchase_Detail, Store, User} from '../../modules/shared/RestModels';
 import { forkJoin, of } from 'rxjs';
 import { mergeMap } from 'rxjs/operators';
-import { Utils } from '../../modules/shared/Utils';
 import { GetEmpty } from '../../modules/shared/GetEmpty';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -49,14 +48,6 @@ export class SavePurchaseComponent extends BaseComponent implements OnInit
 	item_count:number = 0;
 	override total_items:number = 0;
 	search_str:string = '';
-
-	note:string = '';
-	paid_date:string = '';
-	reference:string = '';
-	transaction_type: "CASH" | "TRANSFER" | "CREDIT_CARD" | "DEBIT_CARD" | "CHECK" | "COUPON" | "DISCOUNT" | "RETURN_DISCOUNT" | "PAYPAL" = "CASH";
-
-	store_bank_accounts: any[] = [];
-	selected_bank_account_id: number | null = null;
 
 	constructor(injector: Injector)
 	{
@@ -134,7 +125,6 @@ export class SavePurchaseComponent extends BaseComponent implements OnInit
 				}
 
 				this.updateTotal();
-				this.loadStoreBankAccounts();
 			},
 			error:(error)=>this.showError( error )
 		});
@@ -291,12 +281,6 @@ export class SavePurchaseComponent extends BaseComponent implements OnInit
 	save()
 	{
 		this.is_loading = true;
-
-		//se toma por hecho que no hay pagos, y si se marca, para pagarlo completo
-		if (this.purchase_info.bill.paid_status == 'PAID' && this.purchase_info.bank_movements_info.length == 0)
-		{
-			this.markAsPaid();
-		}
 
 		let rest_purchase_info = this.rest.initRestSimple<PurchaseInfo>('purchase_info');
 
@@ -479,11 +463,6 @@ export class SavePurchaseComponent extends BaseComponent implements OnInit
 		this.show_add_new = true;
 	}
 
-	toggleMarkAsPaid()
-	{
-		this.purchase_info.bill.paid_status = this.purchase_info.bill.paid_status == 'PAID' ? 'PENDING' : 'PAID';
-	}
-
 	addBillTag(tag:string)
 	{
 		let normalized_tag = tag.trim();
@@ -503,79 +482,6 @@ export class SavePurchaseComponent extends BaseComponent implements OnInit
 	removeBillTag(tag:string)
 	{
 		this.purchase_info.bill.json_tags = (this.purchase_info.bill.json_tags || []).filter((existing_tag)=>existing_tag !== tag);
-	}
-
-	loadStoreBankAccounts()
-	{
-		const store_id = this.purchase_info.purchase.store_id;
-		if (!store_id) return;
-
-		let rest_sba = this.rest.initRest<Store_Bank_Account, any>('store_bank_account');
-		let rest_ba = this.rest.initRestSimple<Bank_Account>('bank_account');
-
-		this.subs.sink = rest_sba.searchWithRelations(
-			{ eq: { store_id }, limit: 9999 },
-			[rest_ba.getRelation('bank_account_id')]
-		)
-		.subscribe({
-			next: (response) =>
-			{
-				this.store_bank_accounts = response.data.filter((sba: any) =>
-				{
-					if (sba.store_bank_account.default_transaction_type == null)
-						return true;
-					return sba.store_bank_account.default_transaction_type == this.transaction_type;
-				});
-			},
-			error: (error) => this.showError(error)
-		});
-	}
-
-	markAsPaid()
-	{
-		this.purchase_info.bill.amount_paid = this.purchase_info.bill.total;
-		this.purchase_info.bill.paid_by_user_id = this.rest.user!.id;
-		this.purchase_info.bill.paid_date = Utils.getUTCMysqlStringFromDate(new Date());
-		this.purchase_info.bill.aproved_by_user_id = this.rest.user!.id;
-		this.purchase_info.bill.accepted_status = 'ACCEPTED';
-
-		//set the bank movement info
-		this.purchase_info.bank_movements_info.push({
-			bank_movement:{
-				id: null,
-				amount_received: this.purchase_info.bill.total,
-				bank_account_id: this.selected_bank_account_id,
-				card_ending: null,
-				client_user_id: null,
-				created: new Date(),
-				currency_id: this.purchase_info.bill.currency_id || 'MXN',
-				invoice_attachment_id: this.purchase_info.bill.invoice_attachment_id,
-				note: this.note,
-				origin_bank_name: null,
-				paid_date: this.paid_date,
-				payment_id: null,
-				provider_user_id: this.purchase_info.bill.provider_user_id ? this.purchase_info.bill.provider_user_id : null,
-				receipt_attachment_id: this.purchase_info.bill.receipt_attachment_id,
-				received_by_user_id: null,
-				reference: this.reference,
-				status: 'ACTIVE',
-				exchange_rate: 1,
-				total: this.purchase_info.bill.total,
-				transaction_type: this.transaction_type,
-				type: 'expense',
-				updated: new Date(),
-			}
-			,bank_movement_bills:
-			[{
-				bank_movement_bill:{
-					amount: this.purchase_info.bill.total,
-					currency_amount: this.purchase_info.bill.total,
-					currency_id: this.purchase_info.bill.currency_id || 'MXN',
-					exchange_rate: 1,
-					status: 'ACTIVE',
-				}
-			}]
-		});
 	}
 
 	print(evt:Event)

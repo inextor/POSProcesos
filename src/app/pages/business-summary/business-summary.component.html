@@ -85,6 +85,13 @@
 				}
 			</div>
 
+			@if (returns_count > 0) {
+				<div class="alert alert-info py-2 mb-3">
+					Devoluciones del periodo: $ {{ returns_coupon + returns_money | number:'1.2-2' }} en {{ returns_count }} {{ returns_count === 1 ? 'devolución' : 'devoluciones' }}
+					(con cupón $ {{ returns_coupon | number:'1.2-2' }}, en dinero $ {{ returns_money | number:'1.2-2' }}). No están restadas de las ventas.
+				</div>
+			}
+
 			@if (sales_without_cost > 0) {
 				<div class="alert alert-warning py-2 mb-3">
 					$ {{ sales_without_cost | number:'1.2-2' }} de ventas son de artículos sin costo (ni compras ni costo de referencia); la utilidad bruta no les descuenta nada.
@@ -289,6 +296,7 @@
 											<th class="text-end">Cobrado</th>
 											<th class="text-end">Pagado</th>
 											<th class="text-end">Neto</th>
+											<th class="text-end">Gastos y retiros</th>
 										</tr>
 									</thead>
 									<tbody>
@@ -298,6 +306,7 @@
 												<td class="text-end">$ {{ column.collected | number:'1.2-2' }}</td>
 												<td class="text-end">$ {{ column.paid | number:'1.2-2' }}</td>
 												<td class="text-end {{ column.net_class }}">$ {{ column.net | number:'1.2-2' }}</td>
+												<td class="text-end">$ {{ column.expenses | number:'1.2-2' }}</td>
 											</tr>
 										}
 									</tbody>
@@ -307,11 +316,12 @@
 											<td class="text-end">$ {{ cash_flow_collected_total | number:'1.2-2' }}</td>
 											<td class="text-end">$ {{ cash_flow_paid_total | number:'1.2-2' }}</td>
 											<td class="text-end {{ cash_flow_net_class }}">$ {{ cash_flow_net_total | number:'1.2-2' }}</td>
+											<td class="text-end">$ {{ cash_flow_expenses_total | number:'1.2-2' }}</td>
 										</tr>
 									</tfoot>
 								</table>
 							</div>
-							<div class="chart-note">Dinero real: pagos de clientes aplicados a ventas y pagos aplicados a deudas de proveedor. No incluye gastos sin deuda (nómina, gastos de caja). Últimos 12 meses hasta la fecha final.</div>
+							<div class="chart-note">Dinero real: pagos de clientes aplicados a ventas y pagos aplicados a deudas de proveedor. Los gastos y retiros de caja van aparte y no se restan del neto. Últimos 12 meses hasta la fecha final.</div>
 						</div>
 					</div>
 				</div>
