@@ -524,6 +524,12 @@
 							</div>
 							<div class="col-12 form-check form-switch pt-2">
 								<label class="form-check-label">
+									<input type="checkbox" (click)="toggleValue('generate_cfdi_comercio_exterior_enabled')" class="form-check-input" [checked]="user_permission.generate_cfdi_comercio_exterior_enabled">
+									Generar CFDI de Comercio Exterior
+								</label>
+							</div>
+							<div class="col-12 form-check form-switch pt-2">
+								<label class="form-check-label">
 									<input type="checkbox" (click)="toggleValue('cancel_payments')" class="form-check-input" [checked]="user_permission.cancel_payments">
 									Cancelar Pagos
 								</label>

@@ -13,6 +13,16 @@
 							<div class="col-6 col-md-2 form-group">
 								<input class="form-control" [name]="view.stock_input_name" type="number" [(ngModel)]="view.stock_record.qty" required>
 							</div>
+							@if (rest.user_permission.add_stock) {
+								<div class="col-12 col-md-4 text-end">
+									<button type="button" class="btn btn-outline-primary btn-sm" (click)="openTransformModal(view)" title="Transformar a otro artículo">
+										<svg xmlns="http://www.w3.org/2000/svg" width="1.3em" height="1.3em" viewBox="0 0 24 24"><path fill="currentColor" d="M16 17.01V10h-2v7.01h-3L15 21l4-3.99h-3zM9 3L5 6.99h3V14h2V6.99h3L9 3z"/></svg>
+										<span>
+											Transformar
+										</span>
+									</button>
+								</div>
+							}
 						</div>
 					}
 				}
@@ -23,6 +33,14 @@
 								<span>{{ view.store.id }} - {{ view.store.name }}</span>
 								@if (view.has_batches) {
 									<span class="badge bg-info">Total: {{ view.total_qty }}</span>
+								}
+								@if (rest.user_permission.add_stock) {
+									<button type="button" class="btn btn-sm btn-outline-primary float-end" (click)="openTransformModal(view)" title="Transformar a otro artículo">
+										<svg xmlns="http://www.w3.org/2000/svg" width="1.3em" height="1.3em" viewBox="0 0 24 24"><path fill="currentColor" d="M16 17.01V10h-2v7.01h-3L15 21l4-3.99h-3zM9 3L5 6.99h3V14h2V6.99h3L9 3z"/></svg>
+										<span>
+											Transformar
+										</span>
+									</button>
 								}
 							</h6>
 							@if (view.has_batches) {
@@ -103,3 +121,8 @@
 		</form>
 	</div>
 </div>
+<app-modal [(show)]="show_transform_modal">
+	@if (show_transform_modal && transform_item_info) {
+		<app-transform-stock [item_info]="transform_item_info" [store_id]="transform_store_id" (transformed)="onStockTransformed()" (cancelled)="show_transform_modal=false"></app-transform-stock>
+	}
+</app-modal>

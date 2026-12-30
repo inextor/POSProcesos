@@ -1,0 +1,135 @@
+<div class="p-3" [style.min-height]="source_row_array.length > 0 ? '26rem' : null">
+	<h4 class="mb-3 me-4">
+		Transformar existencias
+	</h4>
+	<app-loading [is_loading]="is_loading || is_saving"></app-loading>
+	@if (source_row_array.length === 0 && !is_loading) {
+		<div class="alert alert-warning">
+			{{ source_uses_batch ? 'No hay lotes con existencia de este artículo en esta sucursal.' : 'No hay existencias de este artículo en esta sucursal.' }}
+		</div>
+	}
+	@if (source_row_array.length > 0 && item_info) {
+		@if (source_uses_batch) {
+			<div class="row mb-3 mx-0">
+				<div class="col-8 col-md-3 px-0">
+					<label class="fw-bold">
+						Lote
+					</label>
+					<select class="form-control" name="transform_batch" [(ngModel)]="source_row">
+						<option [ngValue]="null">
+							Selecciona un lote
+						</option>
+						@for (row of source_row_array; track row.batch) {
+							<option [ngValue]="row">
+								{{ row.batch }}
+							</option>
+						}
+					</select>
+				</div>
+			</div>
+		}
+		<div class="border-top border-bottom py-3 mb-3">
+			<div class="row mb-3 mx-0">
+				<div class="col-12 col-md-7 ps-0">
+					<label class="fw-bold">
+						Artículo
+					</label>
+					<div class="item_row">
+						@if (item_info.item.image_id) {
+							<img class="item_photo rounded" [src]="source_image_url" alt="">
+						}
+						<span>
+							{{ item_info.item.name }}
+						</span>
+					</div>
+					<small class="d-block text-muted">
+						Existencia total: {{ source_stock | number:'1.0-3' }}
+					</small>
+				</div>
+				<div class="col-4 col-md-2 ps-0 ps-md-2">
+					<label class="fw-bold">
+						Unidad
+					</label>
+					<div class="item_row">
+						{{ item_info.item.measurement_unit || '-' }}
+					</div>
+				</div>
+				<div class="col-8 col-md-3 pe-0">
+					<label class="fw-bold">
+						Cantidad
+					</label>
+					<input type="number" class="form-control text-end" name="transform_qty" [ngModel]="qty" (ngModelChange)="onQtyChange($event)" min="0" step="any" [max]="source_row?.qty ?? ''" [ngClass]="{'is-invalid': exceeds_stock}">
+					@if (source_row && (source_uses_batch || exceeds_stock)) {
+						<small class="d-block text-end" [ngClass]="exceeds_stock ? 'text-danger' : 'text-muted'">
+							Disponible: {{ source_row.qty | number:'1.0-3' }}
+						</small>
+					}
+				</div>
+			</div>
+			<div class="row mx-0">
+				<div class="col-12 col-md-7 ps-0">
+					<label class="fw-bold">
+						Artículo que sale
+					</label>
+					@if (target_item_info) {
+						<div class="item_row">
+							@if (target_item_info.item.image_id) {
+								<img class="item_photo rounded" [src]="target_image_url" alt="">
+							}
+							<span>
+								{{ target_item_info.item.name }}
+							</span>
+							<button type="button" class="btn btn-sm btn-outline-secondary ms-3" (click)="changeTarget()">
+								Cambiar
+							</button>
+						</div>
+						<small class="d-block text-muted">
+							Existencia total: {{ target_stock | number:'1.0-3' }}
+						</small>
+					}
+					@if (!target_item_info) {
+						<app-search-items [store_id]="store_id" (item_selected)="onTargetSelected($event)"></app-search-items>
+					}
+				</div>
+				<div class="col-4 col-md-2 ps-0 ps-md-2">
+					<label class="fw-bold">
+						Unidad
+					</label>
+					<div class="item_row">
+						{{ target_unit_display }}
+					</div>
+				</div>
+				<div class="col-8 col-md-3 pe-0">
+					<label class="fw-bold">
+						Cantidad que sale
+					</label>
+					<input type="number" class="form-control text-end" name="transform_target_qty" [ngModel]="target_qty" (ngModelChange)="onTargetQtyChange($event)" min="0" step="any" [disabled]="!target_item_info">
+				</div>
+			</div>
+		</div>
+		@if (needs_expiration) {
+			<div class="form-group mb-3">
+				<label class="fw-bold">
+					Caducidad
+				</label>
+				<input type="date" class="form-control" name="transform_expiration_date" [(ngModel)]="expiration_date">
+			</div>
+		}
+		<div class="form-group mb-2">
+			<label class="fw-bold">
+				Motivo (opcional)
+			</label>
+			<input type="text" class="form-control" name="transform_reason" [(ngModel)]="reason" maxlength="255" placeholder="Ej. venía mal clasificado" autocomplete="off">
+		</div>
+	}
+	<div class="d-flex justify-content-end mt-3">
+		<button type="button" class="btn btn-secondary me-2" (click)="cancelled.emit()" [disabled]="is_saving">
+			Cancelar
+		</button>
+		@if (source_row_array.length > 0) {
+			<button type="button" class="btn btn-primary" (click)="save()" [disabled]="!can_save">
+				Transformar
+			</button>
+		}
+	</div>
+</div>

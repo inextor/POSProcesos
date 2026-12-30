@@ -7,10 +7,10 @@ import { ErrorMessage, Utils } from '../Utils';
 import { Image, Preferences, Price_Type, Printer, Sat_Factura, Ticket, User, User_Permission } from '../RestModels';
 import { COMANDA_PRINT_PREFS_KEY, PRINTER_PREFERENCES_KEY, PrinterService } from './printer.service';
 import { HttpHeaders, HttpClient, HttpParams } from '@angular/common/http'
-import { BehaviorSubject, mergeMap, Observable, of, Subject } from 'rxjs';
+import { BehaviorSubject, map, mergeMap, Observable, of, Subject } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { io, Socket } from 'socket.io-client';
-import { AttachmentInfo, OrderInfo, OrderItemInfo, OrderItemStructureInfo, SocketMessage, StructuredOrderInfo } from '../Models';
+import { ApplyProviderAdvancesRequest, AttachmentInfo, ComplementoComercioExteriorRequest, ComplementoComercioExteriorResponse, OrderInfo, OrderItemInfo, OrderItemStructureInfo, ProviderAdvance, SatCatalogoBusquedaResponse, SatCatalogoEntrada, SocketMessage, StructuredOrderInfo, TipoCambioDofResponse } from '../Models';
 import { OfflineUtils, ServerInfo } from '../OfflineUtils';
 import { BuildInfo } from '../BuildInfo';
 
@@ -1127,6 +1127,60 @@ export class RestService
 	facturarPagoComun(params:{ payment_id:number; sat_serie?:string; email?:string; fecha_de_pago?:string | null; transaccion?:string | null; folio?:string }):Observable<any>
 	{
 		return this.httpPost('facturar_pago_comun.php', params);
+	}
+
+	/**
+	 * Timbra un CFDI de Ingreso con Complemento de Comercio Exterior (CCE)
+	 * desde una orden de compra. No lleva payment_id ni transaccion: el
+	 * backend reutiliza la transacción de la sat_factura de la orden, así
+	 * que reintentar la misma llamada no duplica la factura. La respuesta
+	 * de Sicofi solo trae XML, por ahora no hay PDF en este flujo.
+	 */
+	facturarComercioExterior(payload:ComplementoComercioExteriorRequest):Observable<ComplementoComercioExteriorResponse>
+	{
+		return this.httpPost('complemento_pago_comercio_exterior.php', payload) as Observable<ComplementoComercioExteriorResponse>;
+	}
+
+	/** Obtiene el tipo de cambio FIX del dolar publicado en el DOF (`tipo_cambio_dof.php`). Sin fecha regresa el ultimo FIX publicado (hoy, o el anterior si hoy no se ha publicado). */
+	getTipoCambioDof(fecha?:string):Observable<TipoCambioDofResponse>
+	{
+		let query = fecha ? `?fecha=${encodeURIComponent(fecha)}` : '';
+		return this.http.get<TipoCambioDofResponse>(`${this.domain_configuration.domain}/${this.url_base}/tipo_cambio_dof.php${query}`, { headers: this.getSessionHeaders(), withCredentials: true });
+	}
+
+	/**
+	 * Descarga un catálogo SAT completo vía `SAT_CATALOGS/buscar_catalogo.php`.
+	 * No se pide el .json directo: el archivo estático no manda headers
+	 * CORS y el navegador bloquea la respuesta desde otro origen,
+	 * dejando los selectores vacíos.
+	 */
+	getSatCatalogo(catalogo:string):Observable<SatCatalogoEntrada[]>
+	{
+		return this.buscarSatCatalogo(catalogo, '', '', 1000, 0).pipe(map((respuesta)=> respuesta.resultados || []));
+	}
+
+	/** Busca en un catálogo SAT grande vía `SAT_CATALOGS/buscar_catalogo.php` sin descargar el catálogo completo. */
+	buscarSatCatalogo(catalogo:string, q:string, pais:string = '', limit:number = 20, offset:number = 0):Observable<SatCatalogoBusquedaResponse>
+	{
+		let params:any = { catalogo, q, limit: String(limit), offset: String(offset) };
+		if( pais )
+			params.pais = pais;
+		return this.http.get<SatCatalogoBusquedaResponse>(`${this.domain_configuration.domain}/${this.url_base}/SAT_CATALOGS/buscar_catalogo.php`, { params, headers: this.getSessionHeaders(), withCredentials: true });
+	}
+
+	getProviderAdvances(provider_user_id:number):Observable<{ total:number, data:ProviderAdvance[] }>
+	{
+		return this.getReportByPath('getProviderAdvances', { provider_user_id, only_available: 1 });
+	}
+
+	applyProviderAdvances(params:ApplyProviderAdvancesRequest):Observable<any>
+	{
+		return this.updatePath('apply_provider_advance', params);
+	}
+
+	stockTransform(params:{ store_id:number, source_item_id:number, target_item_id:number, qty:number, target_qty:number, reason:string, batch?:string, expiration_date?:string }):Observable<any>
+	{
+		return this.updatePath('stock_transform', params);
 	}
 
 	getMergeUserPreview(user_id:number):Observable<MergeUserPreview>

@@ -102,4 +102,5 @@ export interface User_Permission {
   pay_commissions: any | null;
   approve_commissions: any | null;
   cfdi_per_payment_enabled?: any;
+  generate_cfdi_comercio_exterior_enabled?: any;
 }

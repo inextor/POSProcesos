@@ -1,12 +1,14 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { forkJoin, mergeMap, of } from 'rxjs';
+import { Subscription, forkJoin, of } from 'rxjs';
 import { BaseComponent } from '../../modules/shared/base/base.component';
 import { Batch_Record, Item, Stock_Record, Store } from '../../modules/shared/RestModels';
-import { ItemStockInfo } from '../../modules/shared/Models';
+import { ItemInfo, ItemStockInfo } from '../../modules/shared/Models';
 import { Rest, RestSimple } from '../../modules/shared/services/Rest';
 import { LoadingComponent } from '../../components/loading/loading.component';
+import { ModalComponent } from '../../components/modal/modal.component';
+import { TransformStockComponent } from '../../components/transform-stock/transform-stock.component';
 
 interface CBatchRow
 {
@@ -41,7 +43,7 @@ interface CStoreStock
 @Component({
 	selector: 'app-adjust-stock',
 	standalone: true,
-	imports: [CommonModule, FormsModule, LoadingComponent],
+	imports: [CommonModule, FormsModule, LoadingComponent, ModalComponent, TransformStockComponent],
 	templateUrl: './adjust-stock.component.html',
 	styleUrl: './adjust-stock.component.css'
 })
@@ -57,6 +59,12 @@ export class AdjustStockComponent extends BaseComponent implements OnInit
 	needs_expiration: boolean = false;
 	new_row_counter: number = 0;
 
+	current_item_id: number = 0;
+	load_subscription: Subscription | null = null;
+	show_transform_modal: boolean = false;
+	transform_item_info: ItemInfo | null = null;
+	transform_store_id: number = 0;
+
 	rest_item_stock_info: Rest<Item, ItemStockInfo> = this.rest.initRest<Item, ItemStockInfo>('stock_by_item');
 	rest_store: RestSimple<Store> = this.rest.initRestSimple<Store>('store');
 	rest_batch_record: RestSimple<Batch_Record> = this.rest.initRestSimple<Batch_Record>('batch_record');
@@ -67,23 +75,30 @@ export class AdjustStockComponent extends BaseComponent implements OnInit
 		this.is_loading = true;
 		this.stock_record_dictionary = {};
 
-		this.subs.sink = this.route.paramMap.pipe
-		(
-			mergeMap((param_map) =>
-			{
-				let item_id = parseInt(param_map.get('item_id') ?? '', 10);
+		this.subs.sink = this.route.paramMap.subscribe((param_map) =>
+		{
+			this.current_item_id = parseInt(param_map.get('item_id') ?? '', 10);
+			this.loadItemStock(this.current_item_id);
+		});
+	}
 
-				let stores_obx = this.store_array.length > 0
-					? of({ data: this.store_array, total: this.store_array.length })
-					: this.rest_store.search({ limit: 999999, sort_order: ['name_ASC'] });
+	loadItemStock(item_id: number): void
+	{
+		this.is_loading = true;
+		this.stock_record_dictionary = {};
 
-				return forkJoin
-				({
-					stock_info: this.rest_item_stock_info.get(item_id),
-					stores: stores_obx
-				});
-			})
-		)
+		let stores_obx = this.store_array.length > 0
+			? of({ data: this.store_array, total: this.store_array.length })
+			: this.rest_store.search({ limit: 999999, sort_order: ['name_ASC'] });
+
+		if (this.load_subscription)
+			this.load_subscription.unsubscribe();
+
+		this.load_subscription = forkJoin
+		({
+			stock_info: this.rest_item_stock_info.get(item_id),
+			stores: stores_obx
+		})
 		.subscribe
 		({
 			next: (response) =>
@@ -123,6 +138,7 @@ export class AdjustStockComponent extends BaseComponent implements OnInit
 
 				this.store_array = response.stores.data;
 				this.item_stock_info = response.stock_info;
+				this.transform_item_info = this.item_stock_info?.item ? { item: this.item_stock_info.item } as unknown as ItemInfo : null;
 
 				let batch_option = this.item_stock_info?.item?.batch_option;
 				this.needs_batch_info = !!batch_option && batch_option !== 'NONE';
@@ -149,6 +165,19 @@ export class AdjustStockComponent extends BaseComponent implements OnInit
 			},
 			error: (error) => this.showError(error)
 		});
+		this.subs.sink = this.load_subscription;
+	}
+
+	openTransformModal(view: CStoreStock): void
+	{
+		this.transform_store_id = view.store.id;
+		this.show_transform_modal = true;
+	}
+
+	onStockTransformed(): void
+	{
+		this.show_transform_modal = false;
+		this.loadItemStock(this.current_item_id);
 	}
 
 	updateStoreTotal(view: CStoreStock): void

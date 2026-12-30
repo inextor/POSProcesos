@@ -51,7 +51,7 @@ export class SaveUserComponent extends BaseComponent implements OnInit
 		'add_user', 'add_asistance', 'add_bank_accounts', 'add_roles', 'view_asistance', 'add_payroll', 'view_payroll',
 		'add_form', 'view_responses', 'preferences', 'reports', 'add_commandas', 'currency_rates',
 		'edit_billing_data', 'facturar_orden', 'factura_global', 'cancelar_factura', 'cfdi_per_payment_enabled',
-		'cancel_payments', 'add_accounts', 'view_facturas'
+		'generate_cfdi_comercio_exterior_enabled', 'cancel_payments', 'add_accounts', 'view_facturas'
 	];
 
 	shipping_permissions: string[] = [

@@ -154,6 +154,76 @@
             @if (can_pay) {
               <form (ngSubmit)="makePayment($event)">
                 <div class="row">
+                  <div class="col-12 col-md-4 form-group">
+                    <label>Modo de reparto</label>
+                    <select name="allocation_mode" [(ngModel)]="allocation_mode" (ngModelChange)="setAllocationMode($event)" class="form-control">
+                      @for (option of allocation_mode_array; track option.value) {
+                        <option [ngValue]="option.value">{{option.label}}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="col-12 col-md-8 form-group align-self-center">
+                    @if (allocation_mode == 'SECUENCIAL') {
+                      <small class="text-muted">Se reparte en orden de creación (ID menor primero), saldando una orden antes de pasar a la siguiente.</small>
+                    }
+                    @if (allocation_mode == 'SALDAR_PRIMERO') {
+                      <small class="text-muted">Se liquidan primero las órdenes con menor saldo, luego se abona al resto.</small>
+                    }
+                    @if (allocation_mode == 'MANUAL') {
+                      <small class="text-muted">Capture el monto de cada orden. No puede superar su saldo.</small>
+                    }
+                  </div>
+                </div>
+                @if (allocation_mode == 'MANUAL') {
+                  <div class="row mt-2">
+                    <div class="col-12">
+                      <div class="table-responsive">
+                        <table class="table table-sm">
+                          <thead>
+                            <tr>
+                              <th>Folio/ID</th>
+                              <th>Cliente</th>
+                              <th class="text-end">Saldo</th>
+                              <th class="text-end">Abonar</th>
+                              <th class="text-end">Resta</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (order of manual_order_array; track order.order.id) {
+                              <tr>
+                                <td>{{order.order.id}}</td>
+                                <td>{{order.client_display}}</td>
+                                <td class="text-end">{{order.pending | currency:'$'}}</td>
+                                <td class="text-end">
+                                  <input type="number" class="form-control text-end" [ngModel]="manual_amount_map[order.order.id] || 0" (ngModelChange)="onManualAmountChange(order, $event)" [name]="'manual_' + order.order.id" min="0" [max]="order.pending" step="any">
+                                </td>
+                                <td class="text-end">{{order.manual_remaining | currency:'$'}}</td>
+                              </tr>
+                            }
+                          </tbody>
+                          <tfoot>
+                            <tr>
+                              <th>Total asignado</th>
+                              <th></th>
+                              <th></th>
+                              <th class="text-end">{{manual_total_display | currency:'$'}}</th>
+                              <th class="text-end">{{manual_remaining_display | currency:'$'}} por asignar</th>
+                            </tr>
+                          </tfoot>
+                        </table>
+                      </div>
+                      <div class="row">
+                        <div class="col-6 p-1">
+                          <button type="button" class="btn btn-secondary w-100" (click)="fillManualAll()">Saldar todo</button>
+                        </div>
+                        <div class="col-6 p-1">
+                          <button type="button" class="btn btn-light w-100 border" (click)="clearManualAmounts()">Limpiar</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                }
+                <div class="row">
                   <div class="col-12 col-md-3 form-group">
                     <label>Tipo de pago</label>
                     <select name="transaction_type" [(ngModel)]="transaction_type" (ngModelChange)="updatePaymentDerived()" class="form-control">
@@ -162,10 +232,12 @@
                       }
                     </select>
                   </div>
-                  <div class="col-12 col-md-3 form-group">
-                    <label>Monto recibido</label>
-                    <input type="number" name="receive_amount" [(ngModel)]="receive_amount" (ngModelChange)="onReceiveChange()" class="form-control" min="0" step="0.01">
-                  </div>
+                  @if (allocation_mode != 'MANUAL') {
+                    <div class="col-12 col-md-3 form-group">
+                      <label>Monto recibido</label>
+                      <input type="number" name="receive_amount" [(ngModel)]="receive_amount" (ngModelChange)="onReceiveChange()" class="form-control" min="0" step="0.01">
+                    </div>
+                  }
                   @if (transaction_type === 'TRANSFER' || transaction_type === 'CHECK') {
                     <div class="col-12 col-md-3 form-group">
                       <label>Referencia</label>
@@ -184,12 +256,14 @@
                       <input type="text" name="card_ending" [(ngModel)]="card_ending" class="form-control">
                     </div>
                   }
-                  <div class="col-12 col-md-3 form-group">
-                    <label>&nbsp;</label>
-                    <div>
-                      <button type="button" class="btn btn-secondary w-100" (click)="setExactAmount()">Monto exacto</button>
+                  @if (allocation_mode != 'MANUAL') {
+                    <div class="col-12 col-md-3 form-group">
+                      <label>&nbsp;</label>
+                      <div>
+                        <button type="button" class="btn btn-secondary w-100" (click)="setExactAmount()">Monto exacto</button>
+                      </div>
                     </div>
-                  </div>
+                  }
                 </div>
                 <div class="row mt-2">
                   <div class="col-12 col-md-4">

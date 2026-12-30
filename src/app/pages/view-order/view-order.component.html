@@ -144,13 +144,6 @@
 			<h2 class="my-3">Facturación</h2>
 			<div class="card py-3 px-0">
 				<div class="row m-0">
-					@if (order_info.order.facturacion_mode == 'PER_PAYMENT') {
-						<div class="col-12 px-3 mb-2">
-							<span class="badge bg-primary">
-								Facturación por pago (PER_PAYMENT)
-							</span>
-						</div>
-					}
 					<div class="col-12 col-sm-6 mb-1">
 						<a class="btn btn-primary w-100" [href]="order_print_receipt_url">
 							Ver Ticket
@@ -168,6 +161,13 @@
 						<div class="col-12 col-sm-6 mb-1">
 							<button class="btn btn-primary w-100" type="button" (click)="showFacturar($event)">
 								Facturar
+							</button>
+						</div>
+					}
+					@if (rest.user_permission.generate_cfdi_comercio_exterior_enabled && !order_info.sat_factura?.uuid && !order_info.sat_factura?.request && order_info.order.status == 'CLOSED' && order_info.order.facturacion_mode != 'PER_PAYMENT') {
+						<div class="col-12 col-sm-6 mb-1">
+							<button class="btn btn-primary w-100" type="button" (click)="show_facturar_comercio_exterior=true">
+								Facturar Comercio Exterior
 							</button>
 						</div>
 					}
@@ -768,6 +768,14 @@
 	@if (order_info) {
 		<div>
 			<app-save-order-factura [order_info]="order_info" (onFinish)="onTerminoFacturar($event)" [billing_data_list]="billing_data_array"></app-save-order-factura>
+		</div>
+	}
+</app-modal>
+
+<app-modal [(show)]="show_facturar_comercio_exterior" [biggest_posible]="true">
+	@if (order_info) {
+		<div>
+			<app-comercio-exterior-factura [order_info]="order_info" (onFinish)="onTerminoFacturarComercioExterior($event)"></app-comercio-exterior-factura>
 		</div>
 	}
 </app-modal>

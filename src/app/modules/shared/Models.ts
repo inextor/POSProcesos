@@ -73,6 +73,7 @@ export interface OrderInfo
 	payment_facturas?:Sat_Factura[];
 	responses?:OrderResponseInfo[];
 	attachments?:OrderAttachmentInfo[];
+	returns_total?:number; //Suma de las devoluciones/cancelaciones de la orden
 }
 
 export interface StructuredOrderInfo extends OrderInfo
@@ -314,10 +315,34 @@ export interface WithdrawalInfo
 	transfer:Transfer | null;
 }
 
+export interface ProviderAdvance
+{
+	bank_movement_id:number;
+	payment_id:number;
+	provider_user_id:number;
+	provider_name:string;
+	bank_account_id:number | null;
+	bank_account_name:string | null;
+	currency_id:string;
+	total:number;
+	applied_amount:number;
+	available_amount:number;
+	transaction_type:string;
+	reference:string | null;
+	paid_date:string | null;
+}
+
+export interface ApplyProviderAdvancesRequest
+{
+	bill_ids:number[];
+	advances:{ bank_movement_id:number, amount:number }[];
+}
+
 export interface PaymentInfo
 {
 	payment:Payment;
 	movements:MovementInfo[];
+	provider_advances?:ApplyProviderAdvancesRequest;
 	paid_by_user?:User | null;
 	created_by_user?:User | null;
 	store?:Store | null;
@@ -423,6 +448,138 @@ export interface ReenviarFacturaRequest
 	email:string;
 	name:string;
 	order_id:number;
+}
+
+/** Entrada de un catálogo SAT servido desde `SAT_CATALOGS/*.json`. */
+export interface SatCatalogoEntrada
+{
+	clave:string;
+	descripcion:string;
+	/** Solo en `c_estado`: país al que pertenece el estado. */
+	pais?:string;
+}
+
+export interface SatCatalogoBusquedaResponse
+{
+	catalogo:string;
+	total:number;
+	limit:number;
+	offset:number;
+	resultados:SatCatalogoEntrada[];
+}
+
+/** Destinatario distinto del comprador: mismo domicilio extranjero que el receptor. Sin CURP, usa TAX ID. */
+export interface ComercioExteriorDestinatario
+{
+	calle?:string;
+	numero_exterior?:string;
+	numero_interior?:string;
+	colonia?:string;
+	municipio?:string;
+	localidad?:string;
+	referencia?:string;
+	estado?:string;
+	pais?:string;
+	codigo_postal?:string;
+	num_reg_id_trib?:string;
+	residencia_fiscal?:string;
+}
+
+/**
+ * Una mercancía del Complemento de Comercio Exterior (CCE).
+ * La llave que la amarra con el concepto es el renglón: el backend
+ * emite concepto y mercancía con `Producto_<order_item_id>`.
+ */
+export interface ComercioExteriorMercancia
+{
+	order_item_id?:number | null;
+	no_identificacion:string;
+	fraccion_arancelaria:string;
+	unidad_aduana:string;
+	cantidad_aduana:number | null;
+	valor_unitario_aduana:number | null;
+	valor_dolares:number | null;
+	descripciones_especificas?:string[];
+	/** Transitorio de pantalla para convertir a kg; no se manda al backend. */
+	peso_unitario_kg?:number | null;
+}
+
+/**
+ * Bloque `comercio_exterior` del endpoint
+ * `complemento_pago_comercio_exterior.php`. Estos datos no existen en la
+ * base de datos: se capturan en pantalla. Sin default en el backend para
+ * régimen fiscal, domicilio fiscal, tipo de cambio, total USD ni valores
+ * de mercancías.
+ */
+export interface ComercioExteriorData
+{
+	clave_de_pedimento:string;
+	certificado_origen:number | null;
+	incoterm:string;
+	tipo_cambio:number | null;
+	tipo_cambio_usd:number | null;
+	total_usd:number | null;
+	num_certificado_origen?:string;
+	observaciones?:string;
+	destinatario?:ComercioExteriorDestinatario;
+	residencia_fiscal:string;
+	num_reg_id_trib:string;
+	regimen_fiscal_receptor:string;
+	domicilio_fiscal_receptor:string;
+	receptor_calle:string;
+	receptor_estado:string;
+	receptor_pais:string;
+	receptor_codigo_postal:string;
+	receptor_rfc?:string;
+	receptor_razon_social?:string;
+	uso_cfdi?:string;
+	receptor_numero_exterior?:string;
+	receptor_numero_interior?:string;
+	receptor_colonia?:string;
+	receptor_municipio?:string;
+	receptor_localidad?:string;
+	receptor_referencia?:string;
+	mercancias:ComercioExteriorMercancia[];
+}
+
+/**
+ * Petición a `POST complemento_pago_comercio_exterior.php`.
+ * No lleva `payment_id` ni `transaccion`: el backend reutiliza la
+ * transacción de la `sat_factura` de la orden, así que reintentar la
+ * misma llamada no duplica la factura.
+ */
+export interface ComplementoComercioExteriorRequest
+{
+	order_id:number;
+	variante?:'ejemplo'|'esquema';
+	sat_serie?:string;
+	lugar_de_expedicion?:string;
+	folio?:string;
+	fecha?:string;
+	email?:string;
+	comercio_exterior:ComercioExteriorData;
+}
+
+export interface ComplementoComercioExteriorResponse
+{
+	success:boolean;
+	order_id:number;
+	sat_factura_id:number;
+	uuid:string;
+	variante:string;
+}
+
+/** Respuesta de `GET tipo_cambio_dof.php`: FIX del dolar publicado en el DOF. */
+export interface TipoCambioDofResponse
+{
+	tipo_cambio:number;
+	moneda:string;
+	fecha:string;
+	fecha_solicitada:string;
+	fecha_publicacion:string;
+	indicador:string;
+	cod_tipo_indicador:number;
+	fuente:string;
 }
 
 export interface BankMovementBillInfo

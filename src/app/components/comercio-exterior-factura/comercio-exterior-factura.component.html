@@ -1,0 +1,458 @@
+<form (submit)="save($event)" ngNativeValidate>
+	<div class="p-3">
+		<h2>
+			Facturar Comercio Exterior
+		</h2>
+		<app-loading [is_loading]="is_loading"></app-loading>
+		@if (order_info) {
+			<div class="row">
+				<div class="col-12">
+					<div class="my-3">
+						<h4>
+							Datos del comprobante
+						</h4>
+					</div>
+					<div class="row">
+						<div class="form-group col-12 col-md-4">
+							<label>
+								Serie
+							</label>
+							<input class="form-control" type="text" name="cce_sat_serie" [(ngModel)]="sat_serie">
+						</div>
+						<div class="form-group col-12 col-md-4">
+							<label>
+								Folio
+							</label>
+							<input class="form-control" type="text" name="cce_folio" [(ngModel)]="folio">
+						</div>
+						<div class="form-group col-12 col-md-4">
+							<label>
+								Lugar de Expedición (CP)
+							</label>
+							<input class="form-control" type="text" name="cce_lugar_de_expedicion" [(ngModel)]="lugar_de_expedicion">
+							<small class="form-text text-muted">
+								Independiente del domicilio fiscal receptor.
+							</small>
+						</div>
+						<div class="form-group col-12 col-md-6">
+							<label>
+								Fecha de emisión
+							</label>
+							<input class="form-control" type="datetime-local" name="cce_fecha" [(ngModel)]="fecha" step="1">
+						</div>
+						<div class="form-group col-12 col-md-6">
+							<label>
+								Email para envío
+							</label>
+							<input class="form-control" type="text" name="cce_email" [(ngModel)]="email" placeholder='correo@ejemplo.com, "Nombre" <correo@ejemplo.com>'>
+						</div>
+					</div>
+				</div>
+				<div class="col-12">
+					<div class="my-3">
+						<h4>
+							Comercio Exterior
+						</h4>
+					</div>
+					<div class="row">
+						<div class="form-group col-12 col-md-4">
+							<label>
+								Clave de Pedimento
+							</label>
+							<input class="form-control" type="text" name="cce_clave_pedimento" [(ngModel)]="comercio_exterior.clave_de_pedimento" disabled>
+							<small class="form-text text-muted">
+								Fijo: A1 - Importación o Exportación Definitiva
+							</small>
+						</div>
+						<div class="form-group col-12 col-md-4">
+							<label>
+								Certificado de Origen
+							</label>
+							<select class="form-control" name="cce_certificado_origen" [(ngModel)]="comercio_exterior.certificado_origen" required>
+								<option [ngValue]="0">
+									0 - No funge como certificado de origen
+								</option>
+								<option [ngValue]="1">
+									1 - Sí funge como certificado de origen
+								</option>
+							</select>
+						</div>
+						@if (comercio_exterior.certificado_origen == 1) {
+							<div class="form-group col-12 col-md-4">
+								<label>
+									Núm. Certificado de Origen
+								</label>
+								<input class="form-control" type="text" name="cce_num_certificado_origen" [(ngModel)]="comercio_exterior.num_certificado_origen" required>
+							</div>
+						}
+						<div class="form-group col-12 col-md-4">
+							<label>
+								Incoterm
+							</label>
+							<select class="form-control" name="cce_incoterm" [(ngModel)]="comercio_exterior.incoterm" required>
+								<option value="">
+									Seleccionar
+								</option>
+								@for (entrada of incoterm_array; track entrada.clave) {
+									<option [value]="entrada.clave">
+										{{ entrada.clave }} - {{ entrada.descripcion }}
+									</option>
+								}
+							</select>
+						</div>
+						<div class="form-group col-12 col-md-4">
+							<label>
+								Tipo de Cambio
+							</label>
+							<input class="form-control" type="number" name="cce_tipo_cambio" [(ngModel)]="comercio_exterior.tipo_cambio" step="0.0001" min="0" required>
+						</div>
+						<div class="form-group col-12 col-md-4">
+							<label>
+								Tipo de Cambio USD
+							</label>
+							<div class="input-group">
+								<input class="form-control" type="number" name="cce_tipo_cambio_usd" [(ngModel)]="comercio_exterior.tipo_cambio_usd" step="0.0001" min="0" required>
+								<button type="button" class="btn btn-outline-secondary" (click)="actualizarTipoCambioDof()" [disabled]="tipo_cambio_loading" title="Obtener tipo de cambio del Diario Oficial de la Federacion">
+									&#8635;
+								</button>
+							</div>
+							<small class="form-text text-muted">
+								El boton llena Tipo de Cambio y Tipo de Cambio USD con el FIX del DOF.
+							</small>
+						</div>
+						<div class="form-group col-12 col-md-4">
+							<label>
+								Total USD
+							</label>
+							<input class="form-control" type="number" name="cce_total_usd" [(ngModel)]="comercio_exterior.total_usd" step="0.01" min="0" required>
+						</div>
+						<div class="form-group col-12">
+							<label>
+								Observaciones
+							</label>
+							<textarea class="form-control" name="cce_observaciones" [(ngModel)]="comercio_exterior.observaciones"></textarea>
+						</div>
+					</div>
+				</div>
+				<div class="col-12">
+					<div class="my-3">
+						<h4>
+							Receptor extranjero
+						</h4>
+					</div>
+					<div class="row">
+						<div class="form-group col-12 col-md-4">
+							<label>
+								RFC receptor
+							</label>
+							<input class="form-control" type="text" name="cce_receptor_rfc" [(ngModel)]="comercio_exterior.receptor_rfc" placeholder="XEXX010101000">
+						</div>
+						<div class="form-group col-12 col-md-8">
+							<label>
+								Razón Social
+							</label>
+							<input class="form-control" type="text" name="cce_receptor_razon_social" [(ngModel)]="comercio_exterior.receptor_razon_social">
+						</div>
+						<div class="form-group col-12 col-md-4">
+							<label>
+								País (domicilio)
+							</label>
+							<select class="form-control" name="cce_receptor_pais" [(ngModel)]="comercio_exterior.receptor_pais" (ngModelChange)="onPaisChange()" required>
+								<option value="">
+									Seleccionar
+								</option>
+								@for (entrada of pais_array; track entrada.clave) {
+									<option [value]="entrada.clave">
+										{{ entrada.clave }} - {{ entrada.descripcion }}
+									</option>
+								}
+							</select>
+						</div>
+						<div class="form-group col-12 col-md-4">
+							<label>
+								Residencia Fiscal (país)
+							</label>
+							<select class="form-control" name="cce_residencia_fiscal" [(ngModel)]="comercio_exterior.residencia_fiscal" required>
+								<option value="">
+									Seleccionar
+								</option>
+								@for (entrada of pais_array; track entrada.clave) {
+									<option [value]="entrada.clave">
+										{{ entrada.clave }} - {{ entrada.descripcion }}
+									</option>
+								}
+							</select>
+						</div>
+						<div class="form-group col-12 col-md-4">
+							<label>
+								Num. Reg. Id. Trib. (TAX ID)
+							</label>
+							<input class="form-control" type="text" name="cce_num_reg_id_trib" [(ngModel)]="comercio_exterior.num_reg_id_trib" required>
+						</div>
+						<div class="form-group col-12 col-md-4">
+							<label>
+								Domicilio Fiscal Receptor (CP del emisor)
+							</label>
+							<input class="form-control" type="text" name="cce_domicilio_fiscal_receptor" [(ngModel)]="comercio_exterior.domicilio_fiscal_receptor" required>
+						</div>
+						<div class="form-group col-12 col-md-4">
+							<label>
+								Régimen Fiscal Receptor
+							</label>
+							<input class="form-control" type="text" name="cce_regimen_fiscal_receptor" [(ngModel)]="comercio_exterior.regimen_fiscal_receptor" disabled>
+							<small class="form-text text-muted">
+								Fijo: 616 - Sin obligaciones fiscales
+							</small>
+						</div>
+						<div class="form-group col-12 col-md-4">
+							<label>
+								Uso CFDI
+							</label>
+							<input class="form-control" type="text" name="cce_uso_cfdi" [(ngModel)]="comercio_exterior.uso_cfdi" disabled>
+							<small class="form-text text-muted">
+								Fijo: S01 - Sin efectos fiscales
+							</small>
+						</div>
+						<div class="form-group col-12 col-md-6">
+							<label>
+								Calle
+							</label>
+							<input class="form-control" type="text" name="cce_receptor_calle" [(ngModel)]="comercio_exterior.receptor_calle" required>
+						</div>
+						<div class="form-group col-6 col-md-3">
+							<label>
+								Número Exterior
+							</label>
+							<input class="form-control" type="text" name="cce_receptor_numero_exterior" [(ngModel)]="comercio_exterior.receptor_numero_exterior">
+						</div>
+						<div class="form-group col-6 col-md-3">
+							<label>
+								Número Interior
+							</label>
+							<input class="form-control" type="text" name="cce_receptor_numero_interior" [(ngModel)]="comercio_exterior.receptor_numero_interior">
+						</div>
+						<div class="form-group col-12 col-md-4">
+							<label>
+								Colonia
+							</label>
+							<input class="form-control" type="text" name="cce_receptor_colonia" [(ngModel)]="comercio_exterior.receptor_colonia">
+						</div>
+						<div class="form-group col-12 col-md-4">
+							<label>
+								Municipio / Condado
+							</label>
+							<input class="form-control" type="text" name="cce_receptor_municipio" [(ngModel)]="comercio_exterior.receptor_municipio">
+						</div>
+						<div class="form-group col-12 col-md-4">
+							<label>
+								Localidad / Ciudad
+							</label>
+							<input class="form-control" type="text" name="cce_receptor_localidad" [(ngModel)]="comercio_exterior.receptor_localidad">
+						</div>
+						<div class="form-group col-12 col-md-4">
+							<label>
+								Estado / Provincia
+							</label>
+							<select class="form-control" name="cce_receptor_estado" [(ngModel)]="comercio_exterior.receptor_estado" required>
+								<option value="">
+									Seleccionar
+								</option>
+								@for (entrada of estado_filtrado_array; track entrada.clave) {
+									<option [value]="entrada.clave">
+										{{ entrada.clave }} - {{ entrada.descripcion }}
+									</option>
+								}
+							</select>
+						</div>
+						<div class="form-group col-12 col-md-4">
+							<label>
+								Código Postal (extranjero)
+							</label>
+							<input class="form-control" type="text" name="cce_receptor_codigo_postal" [(ngModel)]="comercio_exterior.receptor_codigo_postal" required>
+						</div>
+						<div class="form-group col-12">
+							<label>
+								Referencia
+							</label>
+							<input class="form-control" type="text" name="cce_receptor_referencia" [(ngModel)]="comercio_exterior.receptor_referencia">
+						</div>
+					</div>
+				</div>
+				<div class="col-12">
+					<div class="my-3">
+						<label>
+							<input type="checkbox" name="cce_mostrar_destinatario" [(ngModel)]="mostrar_destinatario">
+							Agregar destinatario (entrega a alguien distinto del comprador)
+						</label>
+					</div>
+					@if (mostrar_destinatario && comercio_exterior.destinatario) {
+						<div class="row">
+							<div class="form-group col-12 col-md-6">
+								<label>
+									Calle (destinatario)
+								</label>
+								<input class="form-control" type="text" name="cce_destinatario_calle" [(ngModel)]="comercio_exterior.destinatario.calle">
+							</div>
+							<div class="form-group col-6 col-md-3">
+								<label>
+									Número Exterior
+								</label>
+								<input class="form-control" type="text" name="cce_destinatario_numero_exterior" [(ngModel)]="comercio_exterior.destinatario.numero_exterior">
+							</div>
+							<div class="form-group col-6 col-md-3">
+								<label>
+									Número Interior
+								</label>
+								<input class="form-control" type="text" name="cce_destinatario_numero_interior" [(ngModel)]="comercio_exterior.destinatario.numero_interior">
+							</div>
+							<div class="form-group col-12 col-md-4">
+								<label>
+									País (destinatario)
+								</label>
+								<select class="form-control" name="cce_destinatario_pais" [(ngModel)]="comercio_exterior.destinatario.pais">
+									<option value="">
+										Seleccionar
+									</option>
+									@for (entrada of pais_array; track entrada.clave) {
+										<option [value]="entrada.clave">
+											{{ entrada.clave }} - {{ entrada.descripcion }}
+										</option>
+									}
+								</select>
+							</div>
+							<div class="form-group col-12 col-md-4">
+								<label>
+									Estado / Provincia
+								</label>
+								<input class="form-control" type="text" name="cce_destinatario_estado" [(ngModel)]="comercio_exterior.destinatario.estado">
+							</div>
+							<div class="form-group col-12 col-md-4">
+								<label>
+									Código Postal
+								</label>
+								<input class="form-control" type="text" name="cce_destinatario_codigo_postal" [(ngModel)]="comercio_exterior.destinatario.codigo_postal">
+							</div>
+							<div class="form-group col-12 col-md-6">
+								<label>
+									Num. Reg. Id. Trib. (TAX ID)
+								</label>
+								<input class="form-control" type="text" name="cce_destinatario_num_reg_id_trib" [(ngModel)]="comercio_exterior.destinatario.num_reg_id_trib">
+							</div>
+							<div class="form-group col-12 col-md-6">
+								<label>
+									Colonia
+								</label>
+								<input class="form-control" type="text" name="cce_destinatario_colonia" [(ngModel)]="comercio_exterior.destinatario.colonia">
+							</div>
+						</div>
+					}
+				</div>
+				<div class="col-12">
+					<div class="my-3">
+						<h4>
+							Mercancías
+						</h4>
+					</div>
+					<div class="table-responsive">
+						<table class="table table-sm align-middle">
+							<thead>
+								<tr>
+									<th>
+										No. Identificación
+									</th>
+									<th>
+										Fracción Arancelaria
+									</th>
+									<th>
+										Unidad Aduana
+									</th>
+									<th>
+										Peso por unidad (kg)
+									</th>
+									<th>
+										Cantidad Aduana
+									</th>
+									<th>
+										Valor Unitario Aduana (USD)
+									</th>
+									<th>
+										Valor Dólares (USD)
+									</th>
+									<th>
+										Descripciones Específicas
+									</th>
+								</tr>
+							</thead>
+							<tbody>
+								@for (mercancia of comercio_exterior.mercancias; track mercancia.no_identificacion; let i = $index) {
+									<tr>
+										<td>
+											<input class="form-control" type="text" [name]="'cce_mercancia_id_' + i" [(ngModel)]="mercancia.no_identificacion" disabled>
+										</td>
+										<td>
+											<input class="form-control" type="text" [name]="'cce_mercancia_fraccion_' + i" [(ngModel)]="mercancia.fraccion_arancelaria" [attr.list]="'cce_fraccion_list_' + i" (input)="buscarFraccion(mercancia)" required>
+											<datalist [id]="'cce_fraccion_list_' + i">
+												@for (sugerencia of fraccion_sugerencias_map[i] || []; track sugerencia.clave) {
+													<option [value]="sugerencia.clave">
+														{{ sugerencia.descripcion }}
+													</option>
+												}
+											</datalist>
+										</td>
+										<td>
+											<select class="form-control" [name]="'cce_mercancia_unidad_' + i" [(ngModel)]="mercancia.unidad_aduana" (ngModelChange)="onPesoChange(mercancia)" required>
+												<option value="">
+													Seleccionar
+												</option>
+												@for (entrada of unidad_aduana_array; track entrada.clave) {
+													<option [value]="entrada.clave">
+														{{ entrada.clave }} - {{ entrada.descripcion }}
+													</option>
+												}
+											</select>
+										</td>
+										<td>
+											<input class="form-control" type="number" [name]="'cce_mercancia_peso_' + i" [(ngModel)]="mercancia.peso_unitario_kg" (ngModelChange)="onPesoChange(mercancia)" step="0.001" min="0" placeholder="Solo si no es kg">
+										</td>
+										<td>
+											<input class="form-control" type="number" [name]="'cce_mercancia_cantidad_' + i" [(ngModel)]="mercancia.cantidad_aduana" (ngModelChange)="recalcularValorUnitarioAduana(mercancia)" step="0.001" min="0" required>
+										</td>
+										<td>
+											<input class="form-control" type="number" [name]="'cce_mercancia_valor_unitario_' + i" [(ngModel)]="mercancia.valor_unitario_aduana" step="0.000001" min="0" required>
+										</td>
+										<td>
+											<input class="form-control" type="number" [name]="'cce_mercancia_valor_dolares_' + i" [(ngModel)]="mercancia.valor_dolares" step="0.01" min="0" required>
+										</td>
+										<td>
+											<input class="form-control" type="text" [name]="'cce_mercancia_descripcion_' + i" [(ngModel)]="descripcion_map[mercancia.no_identificacion]">
+										</td>
+									</tr>
+								}
+								@if (!comercio_exterior.mercancias.length) {
+									<tr>
+										<td colspan="8" class="text-center">
+											La orden no tiene productos facturables
+										</td>
+									</tr>
+								}
+							</tbody>
+						</table>
+					</div>
+					<small class="form-text text-muted">
+						Unidad 01 es KILO: con peso por unidad, la cantidad aduana se calcula como cantidad vendida × peso. Sin peso, captura la cantidad directo.
+					</small>
+				</div>
+			</div>
+		}
+		<div class="row mt-3">
+			<div class="col-12 text-end">
+				<button type="button" class="mx-1 btn btn-secondary" (click)="cancel()">
+					Cerrar
+				</button>
+				<button type="submit" class="mx-1 btn btn-primary" [disabled]="is_loading">
+					Timbrar Comercio Exterior
+				</button>
+			</div>
+		</div>
+	</div>
+</form>

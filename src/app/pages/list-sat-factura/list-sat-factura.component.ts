@@ -321,8 +321,17 @@ export class ListSatFacturaComponent extends BaseComponent implements OnInit
 
 	cancelarFactura(sat_factura: Sat_Factura): void
 	{
+		let reintento = sat_factura.cancelado_por_sat == 'YES' || !!sat_factura.solicitud_cancelacion_sat_timestamp;
+
 		this.subs.sink = this.confirmation
-			.showConfirmAlert(sat_factura, 'Cancelar Factura', '¿Estas seguro de cancelar esta factura?')
+			.showConfirmAlert
+			(
+				sat_factura,
+				reintento ? 'Reintentar Cancelación SAT' : 'Cancelar Factura',
+				reintento
+					? 'Esta factura ya tiene una cancelación solicitada, pero el SAT aún la reporta vigente. ¿Volver a enviar la cancelación al SAT?'
+					: '¿Estas seguro de cancelar esta factura?'
+			)
 			.pipe
 			(
 				filter(result => result.accepted),
@@ -334,8 +343,23 @@ export class ListSatFacturaComponent extends BaseComponent implements OnInit
 			)
 			.subscribe
 			({
-				next: (_response) => this.showSuccess('La factura se cancelo correctamente'),
-				error: (error) => this.showError(error)
+				next: (_response) =>
+				{
+					this.is_loading = false;
+					let info = this.sat_factura_info_array.find(i => i.id == sat_factura.id);
+					if (info)
+					{
+						info.cancelado_por_sat = 'YES';
+						info.solicitud_cancelacion_sat_timestamp = new Date() as any;
+						info.sat_cancelled = 'Cancelado';
+					}
+					this.showSuccess(reintento ? 'La cancelación se reenvió al SAT correctamente' : 'La factura se cancelo correctamente');
+				},
+				error: (error) =>
+				{
+					this.is_loading = false;
+					this.showError(error);
+				}
 			});
 	}
 

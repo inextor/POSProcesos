@@ -18,6 +18,7 @@ interface CSelectableOrder extends OrderInfo
 {
 	selected: boolean;
 	pending: number;
+	manual_remaining?: number;
 	total_net: number;
 	client_display: string;
 	store_display: string;
@@ -40,6 +41,8 @@ interface CClientGroup
 }
 
 type CTransactionType = 'CASH' | 'TRANSFER' | 'CHECK' | 'CREDIT_CARD' | 'DEBIT_CARD';
+
+export type AllocationMode = 'SECUENCIAL' | 'SALDAR_PRIMERO' | 'MANUAL';
 
 const TRANSACTION_LABEL: Record<CTransactionType, string> =
 {
@@ -93,6 +96,13 @@ export class MultiClientPaymentComponent extends BaseComponent implements OnInit
 
 	transaction_type_array: { value: CTransactionType; label: string }[] = [];
 
+	allocation_mode: AllocationMode = 'SECUENCIAL';
+	allocation_mode_array: { value: AllocationMode; label: string }[] = [];
+	manual_amount_map: Record<number, number> = {};
+	manual_order_array: CSelectableOrder[] = [];
+	manual_total_display: number = 0;
+	manual_remaining_display: number = 0;
+
 	constructor(injector: Injector)
 	{
 		super(injector);
@@ -105,11 +115,17 @@ export class MultiClientPaymentComponent extends BaseComponent implements OnInit
 		this.is_loading = false;
 		this.transaction_type_array = (Object.keys(TRANSACTION_LABEL) as CTransactionType[])
 			.map((value) => ({ value, label: TRANSACTION_LABEL[value] }));
+
+		this.allocation_mode_array = [
+			{ value: 'SECUENCIAL', label: 'Automático por creación (ID)' },
+			{ value: 'SALDAR_PRIMERO', label: 'Saldar primero (menor saldo)' },
+			{ value: 'MANUAL', label: 'Manual por orden' }
+		];
 	}
 
-	pendingOf(order: Order): number
+	pendingOf(order_info: OrderInfo): number
 	{
-		return Utils.truncate(order.total - (order.amount_paid + order.discount), 2);
+		return Utils.truncate(Math.max(0, order_info.order.total - (order_info.order.amount_paid + order_info.order.discount) - (Number(order_info.returns_total) || 0)), 2);
 	}
 
 	getCSelectableOrder(user: User, order_info: OrderInfo): CSelectableOrder
@@ -119,7 +135,7 @@ export class MultiClientPaymentComponent extends BaseComponent implements OnInit
 		return {
 			...order_info,
 			selected: true,
-			pending: this.pendingOf(order_info.order),
+			pending: this.pendingOf(order_info),
 			total_net: Utils.truncate(order_info.order.total - order_info.order.discount, 2),
 			client_display: user.name || order_info.order.client_name || 'Sin cliente',
 			store_display: order_info.store?.name || '',
@@ -169,7 +185,7 @@ export class MultiClientPaymentComponent extends BaseComponent implements OnInit
 	addClientOrders(user: User, order_array: OrderInfo[]): void
 	{
 		let pending_array: CSelectableOrder[] = order_array
-			.filter((order_info) => order_info.order.status === 'CLOSED' && this.pendingOf(order_info.order) > 0.009)
+			.filter((order_info) => order_info.order.status === 'CLOSED' && this.pendingOf(order_info) > 0.009)
 			.map((order_info) => this.getCSelectableOrder(user, order_info));
 
 		if (pending_array.length === 0)
@@ -177,6 +193,9 @@ export class MultiClientPaymentComponent extends BaseComponent implements OnInit
 			this.showError('El cliente no tiene ordenes pendientes');
 			return;
 		}
+
+		for (let order of pending_array)
+			this.manual_amount_map[order.order.id] = 0;
 
 		this.client_group_array.push({
 			client: user,
@@ -311,8 +330,122 @@ export class MultiClientPaymentComponent extends BaseComponent implements OnInit
 		this.can_pay = true;
 	}
 
+	getSelectedOrders(): CSelectableOrder[]
+	{
+		let selected_array: CSelectableOrder[] = [];
+		for (let group of this.client_group_array)
+			for (let order of group.order_array)
+				if (order.selected)
+					selected_array.push(order);
+		return selected_array;
+	}
+
+	getSortedOrdersForAllocation(selected_array: CSelectableOrder[]): CSelectableOrder[]
+	{
+		let list = selected_array.slice();
+
+		if (this.allocation_mode == 'SALDAR_PRIMERO')
+		{
+			list.sort((a, b) =>
+			{
+				if (a.pending != b.pending)
+					return a.pending - b.pending;
+
+				return a.order.id - b.order.id;
+			});
+			return list;
+		}
+
+		list.sort((a, b) => a.order.id - b.order.id);
+		return list;
+	}
+
+	getManualTotal(): number
+	{
+		let total = 0;
+		for (let order of this.getSelectedOrders())
+			total += Number(this.manual_amount_map[order.order.id]) || 0;
+		return Utils.truncate(total, 2);
+	}
+
+	setAllocationMode(mode: AllocationMode): void
+	{
+		this.allocation_mode = mode;
+		this.updatePaymentDerived();
+	}
+
+	onManualAmountChange(order: CSelectableOrder, value: any): void
+	{
+		let amount = Number(value) || 0;
+
+		if (amount < 0)
+			amount = 0;
+
+		if (amount > order.pending)
+			amount = Math.floor(order.pending * 100) / 100;
+
+		this.manual_amount_map[order.order.id] = Math.floor(amount * 100) / 100;
+		this.updatePaymentDerived();
+	}
+
+	fillManualAll(): void
+	{
+		for (let order of this.getSelectedOrders())
+			this.manual_amount_map[order.order.id] = Math.floor(order.pending * 100) / 100;
+
+		this.updatePaymentDerived();
+	}
+
+	clearManualAmounts(): void
+	{
+		for (let order of this.getSelectedOrders())
+			this.manual_amount_map[order.order.id] = 0;
+
+		this.updatePaymentDerived();
+	}
+
+	validateManualAmounts(): string | null
+	{
+		let manual_total = this.getManualTotal();
+
+		if (manual_total < 0.01)
+			return 'Ingrese el monto a abonar en al menos una orden';
+
+		for (let order of this.getSelectedOrders())
+		{
+			let amount = Number(this.manual_amount_map[order.order.id]) || 0;
+
+			if (amount < -0.009)
+				return 'El monto de la orden ' + order.order.id + ' no puede ser negativo';
+
+			if (amount - order.pending > 0.009)
+				return 'El monto de la orden ' + order.order.id + ' supera su saldo de ' + order.pending;
+		}
+
+		if (manual_total - this.grand_total > 0.009)
+			return 'La suma de los montos supera el total a pagar';
+
+		return null;
+	}
+
 	updatePaymentDerived(): void
 	{
+		this.manual_order_array = this.getSelectedOrders()
+			.map((order) => ({ ...order, manual_remaining: Utils.truncate(order.pending - (Number(this.manual_amount_map[order.order.id]) || 0), 2) }))
+			.sort((a, b) => a.order.id - b.order.id);
+		this.manual_total_display = this.getManualTotal();
+		this.manual_remaining_display = Utils.truncate(this.grand_total - this.manual_total_display, 2);
+
+		if (this.allocation_mode == 'MANUAL')
+		{
+			this.payment_amount = Utils.truncate(Math.min(this.manual_total_display, this.grand_total), 2);
+			this.change_amount = 0;
+			this.remaining_amount = Utils.truncate(Math.max(0, this.grand_total - this.payment_amount), 2);
+			this.status_label = 'Restan';
+			this.status_amount = this.remaining_amount;
+			return;
+		}
+
 		let receive = Utils.truncate(Number(this.receive_amount) || 0, 2);
 
 		if (receive >= this.grand_total)
@@ -353,7 +486,13 @@ export class MultiClientPaymentComponent extends BaseComponent implements OnInit
 		if (this.payer_user_id == null)
 			return 'Seleccione el cliente que paga';
 
-		if (!(this.receive_amount > 0))
+		if (this.allocation_mode == 'MANUAL')
+		{
+			let manual_error = this.validateManualAmounts();
+			if (manual_error)
+				return manual_error;
+		}
+		else if (!(this.receive_amount > 0))
 			return 'Capture el monto recibido';
 
 		if (this.transaction_type === 'TRANSFER' || this.transaction_type === 'CHECK')
@@ -414,15 +553,14 @@ export class MultiClientPaymentComponent extends BaseComponent implements OnInit
 
 	buildPaymentInfo(): { movements: MovementInfo[]; payment: Partial<Payment> & { received_amount: number; payment_amount: number; change_amount: number } }
 	{
-		let receive = Utils.truncate(Number(this.receive_amount) || 0, 2);
-		let selected_array: CSelectableOrder[] = [];
+		let is_manual = this.allocation_mode == 'MANUAL';
+		let receive = is_manual ? this.getManualTotal() : Utils.truncate(Number(this.receive_amount) || 0, 2);
+		let selected_array = this.getSelectedOrders();
 
-		for (let group of this.client_group_array)
-			for (let order of group.order_array)
-				if (order.selected)
-					selected_array.push(order);
-
-		selected_array.sort((a, b) => a.order.id - b.order.id);
+		if (!is_manual)
+			selected_array = this.getSortedOrdersForAllocation(selected_array);
+		else
+			selected_array.sort((a, b) => a.order.id - b.order.id);
 
 		let bank_movement = GetEmpty.bank_movement();
 		let remaining = receive;
@@ -430,12 +568,27 @@ export class MultiClientPaymentComponent extends BaseComponent implements OnInit
 
 		for (let order of selected_array)
 		{
-			if (remaining <= 0.003)
-				break;
+			let take: number;
 
-			let take = Math.min(remaining, order.pending);
-			take = Math.floor(take * 100) / 100;
-			remaining = Utils.truncate(remaining - take, 2);
+			if (is_manual)
+			{
+				take = Number(this.manual_amount_map[order.order.id]) || 0;
+				if (take > order.pending)
+					take = order.pending;
+				take = Math.floor(take * 100) / 100;
+
+				if (take <= 0.003)
+					continue;
+			}
+			else
+			{
+				if (remaining <= 0.003)
+					break;
+
+				take = Math.min(remaining, order.pending);
+				take = Math.floor(take * 100) / 100;
+				remaining = Utils.truncate(remaining - take, 2);
+			}
 
 			order_entries.push({
 				order_id: order.order.id,
@@ -477,7 +630,7 @@ export class MultiClientPaymentComponent extends BaseComponent implements OnInit
 				exchange_rate: 1,
 				payment_amount,
 				received_amount: receive,
-				change_amount: Utils.truncate(Math.max(0, receive - this.grand_total), 2),
+				change_amount: is_manual ? 0 : Utils.truncate(Math.max(0, receive - this.grand_total), 2),
 				paid_by_user_id: this.payer_user_id,
 				facturado: 'NO',
 				sync_id: this.rest.getSyncId(),
@@ -491,6 +644,8 @@ export class MultiClientPaymentComponent extends BaseComponent implements OnInit
 	resetAfterPayment(): void
 	{
 		this.client_group_array = [];
+		this.allocation_mode = 'SECUENCIAL';
+		this.manual_amount_map = {};
 		this.payer_user_id = null;
 		this.receive_amount = 0;
 		this.receive_edited = false;

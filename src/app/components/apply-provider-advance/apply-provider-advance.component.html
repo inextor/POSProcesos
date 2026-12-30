@@ -1,0 +1,124 @@
+@if (!is_open) {
+	@if (total_available > 0) {
+		<div class="d-flex justify-content-between align-items-center border rounded p-2 mb-3">
+			<span>
+				Anticipos disponibles:
+				<b>
+					{{ total_available | currency:'$' }} {{ currency_id }}
+				</b>
+			</span>
+			<button type="button" class="btn btn-secondary" (click)="open()">
+				Usar anticipo
+			</button>
+		</div>
+	}
+	@for (advance of selected_array; track advance.bank_movement_id) {
+		<div class="row border-bottom pb-2 mb-3 align-items-end">
+			<div class="col-12 col-md-2 mb-1">
+				<label class="form-label small">
+					Método
+				</label>
+				<input type="text" class="form-control form-control-sm" value="Anticipo" disabled>
+			</div>
+			<div class="col-12 col-md-3 mb-1">
+				<label class="form-label small">
+					Cuenta de donde salió
+				</label>
+				<input type="text" class="form-control form-control-sm" [value]="advance.bank_account_name || '-'" disabled>
+			</div>
+			<div class="col-6 col-md-2 mb-1">
+				<label class="form-label small">
+					Monto (máx. {{ advance.available_amount | currency:'$' }})
+				</label>
+				<input type="text" appMoneyInput class="form-control form-control-sm" [ngModel]="advance.amount" (ngModelChange)="setAmount(advance, $event)">
+			</div>
+			<div class="col-6 col-md-2 mb-1">
+				<label class="form-label small">
+					Fecha
+				</label>
+				<input type="text" class="form-control form-control-sm" [value]="(advance.date_display | date:'dd/MM/yyyy') || '-'" disabled>
+			</div>
+			<div class="col-8 col-md-2 mb-1">
+				<label class="form-label small">
+					Referencia
+				</label>
+				<input type="text" class="form-control form-control-sm" [value]="advance.reference || '-'" disabled>
+			</div>
+			<div class="col-4 col-md-1 mb-1">
+				<button type="button" (click)="removeAdvance(advance)" class="btn btn-sm btn-outline-secondary w-100" title="Quitar anticipo">
+					&times;
+				</button>
+			</div>
+		</div>
+	}
+}
+@if (is_open) {
+	<h5>
+		Anticipos disponibles
+	</h5>
+	<app-loading [is_loading]="is_loading"></app-loading>
+	<div class="table-responsive">
+		<table class="table table-sm align-middle">
+			<thead>
+				<tr>
+					<th>
+						Fecha
+					</th>
+					<th>
+						Referencia
+					</th>
+					<th>
+						Cuenta
+					</th>
+					<th class="text-end">
+						Monto
+					</th>
+					<th class="text-end">
+						Disponible
+					</th>
+					<th class="text-end">
+						Acciones
+					</th>
+				</tr>
+			</thead>
+			<tbody>
+				@for (advance of available_array; track advance.bank_movement_id) {
+					<tr>
+						<td>
+							{{ advance.date_display | date:'dd/MM/yyyy' }}
+						</td>
+						<td>
+							{{ advance.reference || '-' }}
+						</td>
+						<td>
+							{{ advance.bank_account_name || '-' }}
+						</td>
+						<td class="text-end">
+							{{ advance.total | currency:'$' }}
+						</td>
+						<td class="text-end fw-bold">
+							{{ advance.available_amount | currency:'$' }}
+						</td>
+						<td class="text-end">
+							<button type="button" class="btn btn-sm btn-primary" (click)="selectAdvance(advance)">
+								Seleccionar
+							</button>
+						</td>
+					</tr>
+				}
+				@if (available_array.length == 0 && !is_loading) {
+					<tr>
+						<td colspan="6" class="text-center p-3">
+							No hay anticipos disponibles.
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+	<div class="text-end">
+		<button type="button" class="btn btn-secondary" (click)="close()">
+			Regresar
+		</button>
+	</div>
+}

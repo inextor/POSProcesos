@@ -19,6 +19,7 @@ import { LoadingComponent } from '../../components/loading/loading.component';
 import { SatxmlviewerComponent } from '../../components/satxmlviewer/satxmlviewer.component';
 import { AddClientPaymentComponent } from '../../components/add-client-payment/add-client-payment.component';
 import { SaveOrderFacturaComponent } from '../../components/save-order-factura/save-order-factura.component';
+import { ComercioExteriorFacturaComponent } from '../../components/comercio-exterior-factura/comercio-exterior-factura.component';
 import { AttachmentGalleryComponent, AttachmentGalleryItem } from '../../components/attachment-gallery/attachment-gallery.component';
 import { AttachmentUploaderComponent } from '../../components/attachment-uploader/attachment-uploader.component';
 import { ItemInfoButtonComponent } from '../../components/item-info-button/item-info-button.component';
@@ -112,6 +113,7 @@ interface CPaymentInfo extends PaymentInfo
 		SatxmlviewerComponent,
 		AddClientPaymentComponent,
 		SaveOrderFacturaComponent,
+		ComercioExteriorFacturaComponent,
 		AttachmentGalleryComponent,
 		AttachmentUploaderComponent,
 		ItemInfoButtonComponent,
@@ -153,6 +155,7 @@ export class ViewOrderComponent extends BaseComponent implements OnInit
 	show_agregar_marbetes: boolean = false;
 	selected_order_item_info: OrderItemInfo | null = null;
 	show_facturar: boolean = false;
+	show_facturar_comercio_exterior: boolean = false;
 	show_add_payment_to_order: boolean = false;
 	billing_data_array: Billing_Data[] = [];
 	payment_info_array: CPaymentInfo[] = [];
@@ -837,6 +840,21 @@ export class ViewOrderComponent extends BaseComponent implements OnInit
 			});
 		}
 		this.show_facturar = false;
+	}
+
+	onTerminoFacturarComercioExterior(with_success: boolean)
+	{
+		this.show_facturar_comercio_exterior = false;
+
+		if (with_success)
+		{
+			this.subs.sink = this.rest_order_info.get(this.order_info.order.id)
+			.subscribe((order_info) =>
+			{
+				this.order_info = order_info;
+				this.refreshComputedOrderDisplay();
+			});
+		}
 	}
 
 	onTerminoFacturarPago(with_success: boolean)

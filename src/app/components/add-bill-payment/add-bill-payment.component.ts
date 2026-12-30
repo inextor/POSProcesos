@@ -3,10 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { BaseComponent } from '../../modules/shared/base/base.component';
-import { BillInfo, PaymentInfo } from '../../modules/shared/Models';
+import { ApplyProviderAdvancesRequest, BillInfo, PaymentInfo } from '../../modules/shared/Models';
 import { Bank_Account, Payment, Store, Store_Bank_Account } from '../../modules/shared/RestModels';
 import { Rest, RestSimple } from '../../modules/shared/services/Rest';
 import { Utils } from '../../modules/shared/Utils';
+import { ApplyProviderAdvanceComponent, SelectedProviderAdvance } from '../apply-provider-advance/apply-provider-advance.component';
+import { MoneyInputDirective } from '../../directives/money-input.directive';
 
 interface StoreBankAccountInfo
 {
@@ -23,7 +25,7 @@ interface CStoreBankAccountInfo extends StoreBankAccountInfo
 @Component({
 	selector: 'app-add-bill-payment',
 	standalone: true,
-	imports: [CommonModule, FormsModule],
+	imports: [CommonModule, FormsModule, MoneyInputDirective, ApplyProviderAdvanceComponent],
 	templateUrl: './add-bill-payment.component.html',
 	styleUrl: './add-bill-payment.component.css'
 })
@@ -35,6 +37,9 @@ export class AddBillPaymentComponent extends BaseComponent implements OnInit
 	payment_amount: number = 0;
 	total_to_pay: number = 0;
 	currency_id: string = 'MXN';
+	provider_user_id: number | null = null;
+	selected_advances: SelectedProviderAdvance[] = [];
+	show_advances: boolean = false;
 	transaction_type: string | null = null;
 	bank_account_id: number | null = null;
 	provider_name: string = '';
@@ -79,6 +84,7 @@ export class AddBillPaymentComponent extends BaseComponent implements OnInit
 				this.total_to_pay = this.bill_info_array.reduce((total, bill_info) => total + this.getBillBalance(bill_info), 0);
 				this.total_to_pay = Math.round(this.total_to_pay * 100) / 100;
 				this.payment_amount = this.total_to_pay;
+				this.provider_user_id = first_bill?.provider_user_id || null;
 				this.provider_name = this.bill_info_array[0]?.provider?.name || '';
 				this.concept_display = this.getConcept();
 				this.title_display = (this.bill_info_array.length === 1 ? 'Abonar a factura ' : 'Abonar a facturas ')
@@ -127,11 +133,98 @@ export class AddBillPaymentComponent extends BaseComponent implements OnInit
 		this.onPayment.emit(null);
 	}
 
+	setPaymentAmount(amount: number | null): void
+	{
+		this.payment_amount = amount ?? 0;
+	}
+
+	getAdvancesTotal(): number
+	{
+		return this.selected_advances.reduce((sum, advance) => sum + (advance.amount || 0), 0);
+	}
+
+	// El monto en efectivo se ajusta a lo que falta por cubrir tras los anticipos
+	onAdvancesChange(advances: SelectedProviderAdvance[]): void
+	{
+		this.selected_advances = advances;
+		this.payment_amount = Math.max(0, Math.round((this.total_to_pay - this.getAdvancesTotal()) * 100) / 100);
+	}
+
+	// Los anticipos cubren primero, en el mismo orden que en el back
+	getPendingAfterAdvances(): { bill_info: BillInfo, pending: number }[]
+	{
+		let advances_remaining = this.getAdvancesTotal();
+
+		return this.bill_info_array.map((bill_info) =>
+		{
+			const pending = Math.round(this.getBillBalance(bill_info) * 100) / 100;
+			const covered = Math.min(advances_remaining, pending);
+			advances_remaining = Math.round((advances_remaining - covered) * 100) / 100;
+
+			return { bill_info, pending: Math.round((pending - covered) * 100) / 100 };
+		});
+	}
+
 	makePayment(): void
 	{
 		if (this.rest.is_offline)
 		{
 			this.showError('Opcion no soportada todavia');
+			return;
+		}
+
+		const advances_total = this.getAdvancesTotal();
+
+		if (this.payment_amount + advances_total <= 0)
+		{
+			this.showError('El monto debe ser mayor a 0');
+			return;
+		}
+
+		if (this.payment_amount + advances_total > this.total_to_pay + 0.01)
+		{
+			this.showError('El pago es mayor a lo pendiente');
+			return;
+		}
+
+		for (const advance of this.selected_advances)
+		{
+			if (!advance.amount || advance.amount <= 0)
+			{
+				this.showError('El anticipo necesita un monto mayor a 0');
+				return;
+			}
+			if (advance.amount > advance.available_amount)
+			{
+				this.showError('El anticipo solo tiene $' + advance.available_amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' disponibles');
+				return;
+			}
+		}
+
+		const provider_advances: ApplyProviderAdvancesRequest = {
+			bill_ids: this.bill_info_array.map(bill_info => bill_info.bill.id),
+			advances: this.selected_advances.map(advance => ({ bank_movement_id: advance.bank_movement_id, amount: advance.amount }))
+		};
+
+		// Solo anticipos: no hay pago en efectivo, se aplican directo
+		if (!(this.payment_amount > 0) && this.selected_advances.length)
+		{
+			this.is_loading = true;
+
+			this.subs.sink = this.rest.applyProviderAdvances(provider_advances).subscribe
+			({
+				next: (response: any) =>
+				{
+					this.is_loading = false;
+					this.showSuccess('Los anticipos se aplicaron correctamente');
+					this.onPayment.emit(response as PaymentInfo);
+				},
+				error: (error) =>
+				{
+					this.is_loading = false;
+					this.showError(error);
+				}
+			});
 			return;
 		}
 
@@ -141,9 +234,9 @@ export class AddBillPaymentComponent extends BaseComponent implements OnInit
 			return;
 		}
 
-		if (!(this.payment_amount > 0) || this.payment_amount > this.total_to_pay + 0.001)
+		if (this.store_bank_account_array.length > 0 && !this.bank_account_id)
 		{
-			this.showError('El monto debe ser mayor a 0 y no mayor al saldo de $' + this.total_to_pay.toFixed(2));
+			this.showError('Selecciona la cuenta de donde sale el dinero');
 			return;
 		}
 
@@ -151,14 +244,15 @@ export class AddBillPaymentComponent extends BaseComponent implements OnInit
 		let remaining = this.payment_amount;
 		const bank_movement_bills: any[] = [];
 
-		for (const bill_info of this.bill_info_array)
+		for (const pending_bill of this.getPendingAfterAdvances())
 		{
 			if (remaining <= 0.003)
 			{
 				break;
 			}
 
-			const bill_balance = this.getBillBalance(bill_info);
+			const bill_info = pending_bill.bill_info;
+			const bill_balance = pending_bill.pending;
 			const amount = remaining < bill_balance ? remaining : bill_balance;
 
 			bank_movement_bills.push({
@@ -222,6 +316,11 @@ export class AddBillPaymentComponent extends BaseComponent implements OnInit
 				bank_movement_bills
 			}]
 		};
+
+		if (this.selected_advances.length)
+		{
+			payment_info.provider_advances = provider_advances;
+		}
 
 		this.is_loading = true;
 
